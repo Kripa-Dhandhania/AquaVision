@@ -36,7 +36,7 @@ model = RandomForestClassifier(
 model.fit(X_train, y_train)
 
 # Save everything needed for evaluation/prediction
-joblib.dump(model, "model_tuned.pkl")
+joblib.dump(model, "model_tuned1.pkl")
 joblib.dump((X_test, y_test), "test_data.pkl")
 
 feature_columns = X.columns.tolist()

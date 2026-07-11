@@ -4,7 +4,11 @@ import numpy as np
 import pandas as pd
 
 from tqdm import tqdm
-from skimage.feature import local_binary_pattern
+from skimage.feature import (
+    local_binary_pattern,
+    graycomatrix,
+    graycoprops
+)
 
 # ----------------------------
 # SETTINGS
@@ -70,7 +74,13 @@ for folder_name, label in label_map.items():
             cv2.CHAIN_APPROX_SIMPLE
         )
 
-        particle_count = len(contours)
+        particle_count = 0
+
+        for cnt in contours:
+            area = cv2.contourArea(cnt)
+
+            if area > 40:      # experiment with 30–80
+                particle_count += 1
 
         # ------------------------------------
         # 2. Brightness
@@ -103,7 +113,70 @@ for folder_name, label in label_map.items():
             method="uniform"
         )
 
-        texture = np.mean(lbp)
+        (hist, _) = np.histogram(
+            lbp.ravel(),
+            bins=np.arange(0, N_POINTS + 3),
+            range=(0, N_POINTS + 2)
+        )
+
+        hist = hist.astype("float")
+        hist /= (hist.sum() + 1e-6)
+
+        texture = np.std(hist)
+
+        # ------------------------------------
+        # GLCM Texture Features
+        # ------------------------------------
+
+        gray_uint8 = gray.astype(np.uint8)
+
+        glcm = graycomatrix(
+            gray_uint8,
+            distances=[1],
+            angles=[0],
+            levels=256,
+            symmetric=True,
+            normed=True
+        )
+
+        glcm_contrast = graycoprops(
+            glcm,
+            "contrast"
+        )[0,0]
+
+        glcm_correlation = graycoprops(
+            glcm,
+            "correlation"
+        )[0,0]
+
+        glcm_energy = graycoprops(
+            glcm,
+            "energy"
+        )[0,0]
+
+        glcm_homogeneity = graycoprops(
+            glcm,
+            "homogeneity"
+        )[0,0]
+
+        # ------------------------------------
+        # 7. Color Analysis
+        # ------------------------------------
+
+        hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+        mean_hue = np.mean(hsv[:,:,0])
+
+        mean_sat = np.mean(hsv[:,:,1])
+
+        mean_val = np.mean(hsv[:,:,2])
+
+        lap_var = cv2.Laplacian(gray, cv2.CV_64F).var()
+
+        hist = cv2.calcHist([gray],[0],None,[256],[0,256])
+
+        hist /= hist.sum()
+
+        entropy = -np.sum(hist*np.log2(hist+1e-10))
 
         # ------------------------------------
         # 6. Turbidity Score
@@ -118,19 +191,62 @@ for folder_name, label in label_map.items():
         turbidity = round(min(turbidity, 1), 3)
 
         # ------------------------------------
+        # RGB Color Features
+        # ------------------------------------
+
+        # OpenCV uses BGR format
+
+        blue = image[:,:,0]
+        green = image[:,:,1]
+        red = image[:,:,2]
+
+        mean_r = np.mean(red)
+        mean_g = np.mean(green)
+        mean_b = np.mean(blue)
+
+        std_r = np.std(red)
+        std_g = np.std(green)
+        std_b = np.std(blue)
+
+        # ------------------------------------
         # SAVE FEATURES
         # ------------------------------------
 
         features.append([
-            image_name,
-            particle_count,
-            round(brightness,2),
-            round(contrast,2),
-            round(edge_density,4),
-            round(texture,4),
-            turbidity,
-            label
-        ])
+        image_name,
+
+        particle_count,
+
+        round(brightness,2),
+        round(contrast,2),
+        round(edge_density,4),
+
+        round(texture,4),
+
+        round(turbidity,4),
+
+        round(mean_hue,2),
+        round(mean_sat,2),
+        round(mean_val,2),
+
+        round(lap_var,2),
+        round(entropy,4),
+
+        round(mean_r,2),
+        round(mean_g,2),
+        round(mean_b,2),
+
+        round(std_r,2),
+        round(std_g,2),
+        round(std_b,2),
+
+        round(glcm_contrast,4),
+        round(glcm_correlation,4),
+        round(glcm_energy,4),
+        round(glcm_homogeneity,4),
+
+        label
+    ])
 
 # ----------------------------
 # CREATE DATAFRAME
@@ -138,12 +254,37 @@ for folder_name, label in label_map.items():
 
 columns = [
     "Image",
+
     "Particle Count",
+
     "Brightness",
     "Contrast",
     "Edge Density",
+
     "Texture",
+
     "Turbidity",
+
+    "Mean_hue",
+    "Mean_sat",
+    "Mean_val",
+
+    "Lap_var",
+    "Entropy",
+
+    "Mean_R",
+    "Mean_G",
+    "Mean_B",
+
+    "Std_R",
+    "Std_G",
+    "Std_B",
+
+    "GLCM_Contrast",
+    "GLCM_Correlation",
+    "GLCM_Energy",
+    "GLCM_Homogeneity",
+
     "Label"
 ]
 

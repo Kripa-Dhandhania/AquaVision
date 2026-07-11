@@ -6,7 +6,7 @@ from sklearn.metrics import (
 )
 
 # Load model
-model = joblib.load("model.pkl")
+model = joblib.load("model_tuned1.pkl")
 
 # Load test data
 X_test, y_test = joblib.load("test_data.pkl")
