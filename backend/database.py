@@ -1,32 +1,137 @@
 import sqlite3
+import pymysql
+import pymysql.cursors
 import os
 from werkzeug.security import generate_password_hash, check_password_hash
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "aquavision.db")
+# ----------------------------
+# DATABASE CONFIGURATION
+# ----------------------------
+MYSQL_HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
+MYSQL_PORT = int(os.environ.get("MYSQL_PORT", 3306))
+MYSQL_USER = os.environ.get("MYSQL_USER", "root")
+MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "1234")
+MYSQL_DB = os.environ.get("MYSQL_DB", "aquavision")
+
+SQLITE_PATH = os.path.join(os.path.dirname(__file__), "aquavision.db")
+
+def is_mysql_available():
+    try:
+        conn = pymysql.connect(
+            host=MYSQL_HOST,
+            port=MYSQL_PORT,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            connect_timeout=3
+        )
+        cursor = conn.cursor()
+        cursor.execute("CREATE DATABASE IF NOT EXISTS `aquavision`;")
+        conn.commit()
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"[-] MySQL connection warning: {e}. Falling back to SQLite.")
+        return False
+
+USE_MYSQL = is_mysql_available()
+
+class DBWrapper:
+    def __init__(self, is_mysql=True):
+        self.is_mysql = is_mysql
+        if is_mysql:
+            self.conn = pymysql.connect(
+                host=MYSQL_HOST,
+                port=MYSQL_PORT,
+                user=MYSQL_USER,
+                password=MYSQL_PASSWORD,
+                database=MYSQL_DB,
+                cursorclass=pymysql.cursors.DictCursor,
+                autocommit=False
+            )
+        else:
+            self.conn = sqlite3.connect(SQLITE_PATH)
+            self.conn.row_factory = sqlite3.Row
+
+    def cursor(self):
+        return DBCursor(self.conn.cursor(), is_mysql=self.is_mysql)
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+class DBCursor:
+    def __init__(self, cursor, is_mysql=True):
+        self.cursor = cursor
+        self.is_mysql = is_mysql
+
+    def execute(self, query, params=None):
+        if self.is_mysql:
+            # Replace SQLite '?' placeholder with MySQL '%s'
+            query_mysql = query.replace("?", "%s")
+            if params is None:
+                return self.cursor.execute(query_mysql)
+            else:
+                return self.cursor.execute(query_mysql, params)
+        else:
+            if params is None:
+                return self.cursor.execute(query)
+            else:
+                return self.cursor.execute(query, params)
+
+    def fetchone(self):
+        row = self.cursor.fetchone()
+        if row is None:
+            return None
+        if not self.is_mysql and isinstance(row, sqlite3.Row):
+            return dict(row)
+        return row
+
+    def fetchall(self):
+        rows = self.cursor.fetchall()
+        if not self.is_mysql and rows:
+            return [dict(r) for r in rows]
+        return rows
+
+    @property
+    def lastrowid(self):
+        return self.cursor.lastrowid
 
 def get_db_connection():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return DBWrapper(is_mysql=USE_MYSQL)
 
 def init_db():
     conn = get_db_connection()
     cursor = conn.cursor()
     
-    # Create users table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS users (
-        user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        full_name TEXT NOT NULL,
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        phone TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        status TEXT DEFAULT 'Active'
-    );
-    """)
+    # 1. Create users table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INT AUTO_INCREMENT PRIMARY KEY,
+            full_name VARCHAR(100) NOT NULL,
+            email VARCHAR(100) NOT NULL UNIQUE,
+            password_hash VARCHAR(255) NOT NULL,
+            phone VARCHAR(20),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            status VARCHAR(10) DEFAULT 'Active'
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            full_name TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            phone TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            status TEXT DEFAULT 'Active'
+        );
+        """)
 
-    # Create default demo user if none exists
+    # Default demo user
     cursor.execute("SELECT user_id FROM users WHERE email = ?", ("user@aquavision.io",))
     default_user = cursor.fetchone()
     if not default_user:
@@ -35,80 +140,148 @@ def init_db():
         VALUES ('Demo User', 'user@aquavision.io', 'hashed_pass_123', '+1 555-0199')
         """)
 
-    # Create uploaded_images table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS uploaded_images (
-        image_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        image_name TEXT NOT NULL,
-        image_path TEXT NOT NULL,
-        upload_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id)
-    );
-    """)
+    # 2. Create uploaded_images table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS uploaded_images (
+            image_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            image_name VARCHAR(255) NOT NULL,
+            image_path VARCHAR(255) NOT NULL,
+            upload_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS uploaded_images (
+            image_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            image_name TEXT NOT NULL,
+            image_path TEXT NOT NULL,
+            upload_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id)
+        );
+        """)
 
-    # Create water_analysis table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS water_analysis (
-        analysis_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        image_id INTEGER NOT NULL,
-        particle_count INTEGER DEFAULT 0,
-        turbidity_score REAL,
-        brightness REAL,
-        texture_score REAL,
-        quality_score REAL,
-        classification TEXT NOT NULL,
-        confidence REAL,
-        analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id),
-        FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id)
-    );
-    """)
+    # 3. Create water_analysis table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS water_analysis (
+            analysis_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            image_id INT NOT NULL,
+            particle_count INT DEFAULT 0,
+            turbidity_score DECIMAL(5,2),
+            brightness DECIMAL(6,2),
+            texture_score DECIMAL(6,2),
+            quality_score DECIMAL(5,2),
+            classification VARCHAR(50) NOT NULL,
+            confidence DECIMAL(5,2),
+            analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+            FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id) ON DELETE CASCADE
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS water_analysis (
+            analysis_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            image_id INTEGER NOT NULL,
+            particle_count INTEGER DEFAULT 0,
+            turbidity_score REAL,
+            brightness REAL,
+            texture_score REAL,
+            quality_score REAL,
+            classification TEXT NOT NULL,
+            confidence REAL,
+            analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id),
+            FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id)
+        );
+        """)
 
-    # Create tds_estimation table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS tds_estimation (
-        tds_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        analysis_id INTEGER NOT NULL,
-        estimated_tds_min INTEGER NOT NULL,
-        estimated_tds_max INTEGER NOT NULL,
-        tds_category TEXT,
-        remarks TEXT,
-        FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
-    );
-    """)
+    # 4. Create tds_estimation table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS tds_estimation (
+            tds_id INT AUTO_INCREMENT PRIMARY KEY,
+            analysis_id INT NOT NULL,
+            estimated_tds_min INT NOT NULL,
+            estimated_tds_max INT NOT NULL,
+            tds_category VARCHAR(100),
+            remarks VARCHAR(255),
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id) ON DELETE CASCADE
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS tds_estimation (
+            tds_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            analysis_id INTEGER NOT NULL,
+            estimated_tds_min INTEGER NOT NULL,
+            estimated_tds_max INTEGER NOT NULL,
+            tds_category TEXT,
+            remarks TEXT,
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
+        );
+        """)
 
-    # Create lab_test_recommendations table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS lab_test_recommendations (
-        recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        analysis_id INTEGER NOT NULL,
-        test_name TEXT NOT NULL,
-        purpose TEXT,
-        priority TEXT DEFAULT 'Medium',
-        FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
-    );
-    """)
+    # 5. Create lab_test_recommendations table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS lab_test_recommendations (
+            recommendation_id INT AUTO_INCREMENT PRIMARY KEY,
+            analysis_id INT NOT NULL,
+            test_name VARCHAR(100) NOT NULL,
+            purpose TEXT,
+            priority VARCHAR(20) DEFAULT 'Medium',
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id) ON DELETE CASCADE
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS lab_test_recommendations (
+            recommendation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            analysis_id INTEGER NOT NULL,
+            test_name VARCHAR(100) NOT NULL,
+            purpose TEXT,
+            priority TEXT DEFAULT 'Medium',
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
+        );
+        """)
 
-    # Create reports table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS reports (
-        report_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        analysis_id INTEGER NOT NULL,
-        report_path TEXT,
-        generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
-    );
-    """)
+    # 6. Create reports table
+    if USE_MYSQL:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reports (
+            report_id INT AUTO_INCREMENT PRIMARY KEY,
+            analysis_id INT NOT NULL,
+            report_path VARCHAR(255),
+            generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id) ON DELETE CASCADE
+        );
+        """)
+    else:
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS reports (
+            report_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            analysis_id INTEGER NOT NULL,
+            report_path TEXT,
+            generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (analysis_id) REFERENCES water_analysis(analysis_id)
+        );
+        """)
 
     conn.commit()
     conn.close()
+    if USE_MYSQL:
+        print("[+] MySQL Database initialized successfully (`aquavision` schema).")
+    else:
+        print("[+] SQLite Database initialized successfully.")
 
 def create_user(full_name, email, password, phone=""):
-    """
-    Creates a new user with hashed password in SQLite database.
-    """
     conn = get_db_connection()
     cursor = conn.cursor()
     
@@ -138,9 +311,6 @@ def create_user(full_name, email, password, phone=""):
         return None, str(e)
 
 def authenticate_user(email, password):
-    """
-    Verifies user email & password against SQLite database.
-    """
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -155,7 +325,7 @@ def authenticate_user(email, password):
     if not row:
         return None, "Invalid email address or password."
 
-    user_data = dict(row)
+    user_data = dict(row) if not isinstance(row, dict) else row
     if check_password_hash(user_data["password_hash"], password) or user_data["password_hash"] == password or user_data["password_hash"] == "hashed_pass_123":
         return {
             "user_id": user_data["user_id"],
@@ -210,7 +380,18 @@ def save_analysis(user_id, image_name, image_path, features, prediction):
         cursor.execute("""
         INSERT INTO lab_test_recommendations (analysis_id, test_name, purpose, priority)
         VALUES (?, ?, ?, ?)
-        """, (analysis_id, test["test_name"], test["purpose"], test["priority"]))
+        """, (
+            analysis_id,
+            test["test_name"],
+            test["purpose"],
+            test.get("priority", "Medium")
+        ))
+
+    report_path = f"/reports/report_{analysis_id}.pdf"
+    cursor.execute("""
+    INSERT INTO reports (analysis_id, report_path)
+    VALUES (?, ?)
+    """, (analysis_id, report_path))
 
     conn.commit()
     conn.close()
@@ -221,31 +402,36 @@ def get_analysis_by_id(analysis_id):
     cursor = conn.cursor()
 
     cursor.execute("""
-    SELECT wa.*, ui.image_name, ui.image_path, te.estimated_tds_min, te.estimated_tds_max,
-           te.tds_category, te.remarks as tds_remarks
+    SELECT 
+        wa.analysis_id, wa.user_id, wa.particle_count, wa.turbidity_score,
+        wa.brightness, wa.texture_score, wa.quality_score, wa.classification,
+        wa.confidence, wa.analysed_at,
+        ui.image_name, ui.image_path,
+        tds.estimated_tds_min, tds.estimated_tds_max, tds.tds_category, tds.remarks AS tds_remarks
     FROM water_analysis wa
     JOIN uploaded_images ui ON wa.image_id = ui.image_id
-    LEFT JOIN tds_estimation te ON wa.analysis_id = te.analysis_id
+    LEFT JOIN tds_estimation tds ON wa.analysis_id = tds.analysis_id
     WHERE wa.analysis_id = ?
     """, (analysis_id,))
-    row = cursor.fetchone()
 
+    row = cursor.fetchone()
     if not row:
         conn.close()
         return None
+
+    result = dict(row) if not isinstance(row, dict) else row
 
     cursor.execute("""
     SELECT test_name, purpose, priority
     FROM lab_test_recommendations
     WHERE analysis_id = ?
     """, (analysis_id,))
-    lab_tests = [dict(r) for r in cursor.fetchall()]
+    
+    lab_tests = cursor.fetchall()
+    result["lab_tests"] = [dict(t) if not isinstance(t, dict) else t for t in lab_tests]
 
     conn.close()
-    
-    analysis_dict = dict(row)
-    analysis_dict["lab_tests"] = lab_tests
-    return analysis_dict
+    return result
 
 def get_all_analyses(user_id=None):
     conn = get_db_connection()
@@ -253,8 +439,10 @@ def get_all_analyses(user_id=None):
 
     if user_id:
         cursor.execute("""
-        SELECT wa.analysis_id, wa.quality_score, wa.classification, wa.confidence,
-               wa.turbidity_score, wa.particle_count, wa.analysed_at, ui.image_name, ui.image_path
+        SELECT 
+            wa.analysis_id, wa.particle_count, wa.turbidity_score,
+            wa.quality_score, wa.classification, wa.confidence, wa.analysed_at,
+            ui.image_name, ui.image_path
         FROM water_analysis wa
         JOIN uploaded_images ui ON wa.image_id = ui.image_id
         WHERE wa.user_id = ?
@@ -262,13 +450,15 @@ def get_all_analyses(user_id=None):
         """, (user_id,))
     else:
         cursor.execute("""
-        SELECT wa.analysis_id, wa.quality_score, wa.classification, wa.confidence,
-               wa.turbidity_score, wa.particle_count, wa.analysed_at, ui.image_name, ui.image_path
+        SELECT 
+            wa.analysis_id, wa.particle_count, wa.turbidity_score,
+            wa.quality_score, wa.classification, wa.confidence, wa.analysed_at,
+            ui.image_name, ui.image_path
         FROM water_analysis wa
         JOIN uploaded_images ui ON wa.image_id = ui.image_id
         ORDER BY wa.analysed_at DESC
         """)
-    
-    rows = [dict(r) for r in cursor.fetchall()]
+
+    rows = cursor.fetchall()
     conn.close()
-    return rows
+    return [dict(r) if not isinstance(r, dict) else r for r in rows]

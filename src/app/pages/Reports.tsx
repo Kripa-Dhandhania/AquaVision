@@ -1,50 +1,77 @@
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
-import { FileText, Download, Share2, Calendar, MapPin, Droplets, CheckCircle2 } from "lucide-react";
+import { FileText, Download, Share2, Calendar, MapPin, Droplets, CheckCircle2, Loader2, AlertCircle, FlaskConical } from "lucide-react";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import jsPDF from "jspdf";
-import { getStoredUser } from "../services/api";
+import { getStoredUser, getAnalysisHistory, getAnalysisResult, HistoryItem, AnalysisResponse } from "../services/api";
 import { toast } from "sonner";
+import { Link } from "react-router";
 
-const mockReports = [
-  { 
-    id: 1, 
-    title: "Municipal Water Quality Assessment", 
-    date: "2026-06-24",
-    location: "Downtown District",
-    samples: 12,
-    avgScore: 87,
-    status: "completed"
-  },
-  { 
-    id: 2, 
-    title: "Well Water Analysis Report", 
-    date: "2026-06-20",
-    location: "Rural Area B",
-    samples: 5,
-    avgScore: 76,
-    status: "completed"
-  },
-  { 
-    id: 3, 
-    title: "River Contamination Study", 
-    date: "2026-06-15",
-    location: "Riverside Park",
-    samples: 8,
-    avgScore: 52,
-    status: "completed"
-  },
-];
+function formatDateString(dateStr?: string) {
+  if (!dateStr) return new Date().toLocaleDateString();
+  try {
+    const cleanStr = dateStr.includes("T") ? dateStr : dateStr.replace(" ", "T");
+    const date = new Date(cleanStr.endsWith("Z") ? cleanStr : `${cleanStr}Z`);
+    const d = isNaN(date.getTime()) ? new Date(dateStr) : date;
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return dateStr;
+  }
+}
 
 export function Reports() {
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [selectedReportId, setSelectedReportId] = useState<number | null>(null);
+  const [reportDetail, setReportDetail] = useState<AnalysisResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [generatingId, setGeneratingId] = useState<number | null>(null);
+
   const user = getStoredUser();
 
-  const generateReportPDF = async (report: typeof mockReports[0]) => {
-    setGeneratingId(report.id);
+  // Load real history from backend API
+  useEffect(() => {
+    async function loadReportsData() {
+      try {
+        setLoading(true);
+        const data = await getAnalysisHistory();
+        setHistoryItems(data);
+        if (data.length > 0) {
+          setSelectedReportId(data[0].id);
+        }
+      } catch (err) {
+        console.error("Could not fetch reports history:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadReportsData();
+  }, []);
+
+  // Load details whenever selected report changes
+  useEffect(() => {
+    if (!selectedReportId) return;
+    async function loadDetail() {
+      try {
+        setDetailLoading(true);
+        const detail = await getAnalysisResult(selectedReportId!);
+        setReportDetail(detail);
+      } catch (err) {
+        console.error("Failed to load report detail:", err);
+      } finally {
+        setDetailLoading(false);
+      }
+    }
+    loadDetail();
+  }, [selectedReportId]);
+
+  const generateReportPDF = async (reportId: number) => {
+    setGeneratingId(reportId);
     try {
+      const data = await getAnalysisResult(reportId);
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageW = pdf.internal.pageSize.getWidth();
       const margin = 18;
@@ -60,85 +87,93 @@ export function Reports() {
       pdf.setFontSize(11);
       pdf.setFont("helvetica", "normal");
       pdf.text("Water Quality Analysis Report", margin, 26);
-      pdf.text(`Generated: ${new Date().toLocaleString()}`, pageW - margin - 55, 26);
-      if (user?.full_name) pdf.text(`Requested by: ${user.full_name}`, margin, 33);
+      pdf.text(`Report ID: #${data.analysis_id}`, margin, 33);
+      pdf.text(`Generated: ${formatDateString(data.analysed_at)}`, pageW - margin - 60, 26);
+      if (user?.full_name) pdf.text(`User: ${user.full_name}`, pageW - margin - 60, 33);
       y = 54;
 
-      // Title
-      pdf.setFillColor(14, 165, 233, 20);
-      pdf.roundedRect(margin, y, pageW - margin * 2, 16, 3, 3, "F");
-      pdf.setTextColor(14, 165, 233);
-      pdf.setFontSize(13);
+      // Score Banner
+      const score = data.prediction?.score ?? 0;
+      const scoreColor = score >= 80 ? [16, 185, 129] : score >= 60 ? [14, 165, 233] : [239, 68, 68];
+      pdf.setFillColor(scoreColor[0], scoreColor[1], scoreColor[2]);
+      pdf.roundedRect(margin, y, pageW - margin * 2, 24, 4, 4, "F");
+      pdf.setTextColor(255, 255, 255);
+      pdf.setFontSize(20);
       pdf.setFont("helvetica", "bold");
-      pdf.text(report.title, margin + 4, y + 10);
-      y += 24;
-
-      // Info Grid
-      pdf.setTextColor(100, 116, 139);
-      pdf.setFontSize(9);
+      pdf.text(`WQS Score: ${score}/100`, pageW / 2, y + 11, { align: "center" });
+      pdf.setFontSize(10);
       pdf.setFont("helvetica", "normal");
-      pdf.text("DATE", margin, y);
-      pdf.text("LOCATION", margin + 50, y);
-      pdf.text("SAMPLES", margin + 110, y);
-      pdf.text("AVG SCORE", margin + 155, y);
-      y += 5;
-      pdf.setTextColor(15, 23, 42);
-      pdf.setFontSize(11);
-      pdf.setFont("helvetica", "bold");
-      pdf.text(report.date, margin, y);
-      pdf.text(report.location, margin + 50, y);
-      pdf.text(String(report.samples), margin + 110, y);
-      const scoreColor = report.avgScore >= 85 ? [16, 185, 129] : report.avgScore >= 60 ? [14, 165, 233] : [245, 158, 11];
-      pdf.setTextColor(scoreColor[0], scoreColor[1], scoreColor[2]);
-      pdf.text(`${report.avgScore}/100`, margin + 155, y);
-      y += 14;
+      pdf.text(`${data.prediction.classification} — Confidence: ${data.prediction.confidence}%`, pageW / 2, y + 19, { align: "center" });
+      y += 32;
 
-      // Metrics Table
+      // Sample Info Table
       pdf.setFillColor(241, 245, 249);
-      pdf.rect(margin, y, pageW - margin * 2, 42, "F");
+      pdf.roundedRect(margin, y, pageW - margin * 2, 14, 2, 2, "F");
       pdf.setTextColor(100, 116, 139);
       pdf.setFontSize(8);
       pdf.setFont("helvetica", "bold");
-      pdf.text("PARAMETER", margin + 4, y + 8);
-      pdf.text("RESULT", margin + 70, y + 8);
-      pdf.text("STANDARD", margin + 120, y + 8);
-      pdf.text("STATUS", margin + 160, y + 8);
-      const metrics = [
-        { name: "Turbidity", result: "2.3 NTU", standard: "< 4 NTU", status: "PASS" },
-        { name: "Suspended Solids", result: "12 mg/L", standard: "< 50 mg/L", status: "PASS" },
-        { name: "Color Variance", result: "18 TCU", standard: "< 15 TCU", status: "WARN" },
-      ];
-      metrics.forEach((m, i) => {
-        const ry = y + 14 + i * 9;
-        pdf.setFont("helvetica", "normal");
-        pdf.setTextColor(15, 23, 42);
-        pdf.text(m.name, margin + 4, ry);
-        pdf.text(m.result, margin + 70, ry);
-        pdf.text(m.standard, margin + 120, ry);
-        pdf.setTextColor(m.status === "PASS" ? 16 : 245, m.status === "PASS" ? 185 : 158, m.status === "PASS" ? 129 : 11);
-        pdf.setFont("helvetica", "bold");
-        pdf.text(m.status, margin + 160, ry);
-      });
-      y += 52;
+      pdf.text("SAMPLE FILE", margin + 4, y + 5);
+      pdf.text("ANALYZED AT", margin + 70, y + 5);
+      pdf.text("TDS RANGE", margin + 130, y + 5);
 
-      // Conclusions
+      pdf.setTextColor(15, 23, 42);
+      pdf.setFontSize(9);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(data.image_name || "Water Sample", margin + 4, y + 10);
+      pdf.text(formatDateString(data.analysed_at), margin + 70, y + 10);
+      pdf.text(`${data.prediction.tds_min}-${data.prediction.tds_max} mg/L`, margin + 130, y + 10);
+      y += 20;
+
+      // CV Metrics Table
+      pdf.setFillColor(14, 165, 233, 15);
+      pdf.rect(margin, y, pageW - margin * 2, 7, "F");
       pdf.setTextColor(14, 165, 233);
-      pdf.setFontSize(11);
+      pdf.setFontSize(10);
       pdf.setFont("helvetica", "bold");
-      pdf.text("CONCLUSIONS", margin, y);
-      y += 7;
-      const conclusions = [
-        "Water sample meets WHO drinking water quality standards.",
-        "No harmful contaminants detected above threshold levels.",
-        "Minor color variance observed; optional filtration recommended.",
+      pdf.text("COMPUTER VISION METRICS", margin + 3, y + 5);
+      y += 10;
+
+      const metrics = [
+        ["Turbidity Score", `${data.features.turbidity} NTU`, "< 4.0 NTU (WHO standard)"],
+        ["Particle Count", `${data.features.particle_count} particles`, "< 10 particles"],
+        ["Total Suspended Solids", `${data.features.suspended_solids} mg/L`, "< 50 mg/L"],
+        ["Color Variance", `${data.features.color_variance} TCU`, "< 15 TCU"],
+        ["Image Brightness", `${data.features.brightness}%`, "50% - 90%"]
       ];
-      conclusions.forEach((c) => {
+
+      metrics.forEach(([name, val, std], i) => {
+        const ry = y + i * 8;
+        pdf.setFillColor(i % 2 === 0 ? 250 : 241, i % 2 === 0 ? 250 : 245, i % 2 === 0 ? 250 : 249);
+        pdf.rect(margin, ry - 3, pageW - margin * 2, 7, "F");
         pdf.setTextColor(15, 23, 42);
         pdf.setFontSize(9);
         pdf.setFont("helvetica", "normal");
-        pdf.text(`\u2022  ${c}`, margin + 2, y, { maxWidth: pageW - margin * 2 - 4 });
-        y += 8;
+        pdf.text(name, margin + 4, ry + 2);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(val, margin + 75, ry + 2);
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(100, 116, 139);
+        pdf.text(std, margin + 135, ry + 2);
       });
+      y += metrics.length * 8 + 6;
+
+      // Recommendations
+      pdf.setFillColor(14, 165, 233, 15);
+      pdf.rect(margin, y, pageW - margin * 2, 7, "F");
+      pdf.setTextColor(14, 165, 233);
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "bold");
+      pdf.text("AI RECOMMENDATIONS", margin + 3, y + 5);
+      y += 10;
+
+      data.prediction.recommendations.forEach((rec) => {
+        pdf.setTextColor(15, 23, 42);
+        pdf.setFontSize(9);
+        pdf.setFont("helvetica", "normal");
+        pdf.text(`\u2022  ${rec}`, margin + 2, y, { maxWidth: pageW - margin * 2 - 4 });
+        y += 7;
+      });
+      y += 4;
 
       // Footer
       const footerY = pdf.internal.pageSize.getHeight() - 14;
@@ -146,250 +181,293 @@ export function Reports() {
       pdf.rect(0, footerY, pageW, 14, "F");
       pdf.setTextColor(148, 163, 184);
       pdf.setFontSize(8);
-      pdf.text("Generated by AquaVision AI — Water Quality Intelligence Platform", pageW / 2, footerY + 9, { align: "center" });
+      pdf.text("Generated by AquaVision AI — Certified Water Quality Analysis Platform", pageW / 2, footerY + 9, { align: "center" });
 
-      pdf.save(`AquaVision_${report.title.replace(/\s+/g, "_")}_${Date.now()}.pdf`);
-      toast.success("PDF downloaded!");
+      pdf.save(`AquaVision_Report_${data.analysis_id}_${Date.now()}.pdf`);
+      toast.success("Certified PDF report downloaded!");
     } catch (e) {
+      console.error(e);
       toast.error("Failed to generate PDF.");
     } finally {
       setGeneratingId(null);
     }
   };
 
+  const selectedItem = historyItems.find(item => item.id === selectedReportId) || historyItems[0];
+
   return (
     <div className="p-8 max-w-6xl mx-auto">
       {/* Header */}
       <div className="mb-8 flex items-start justify-between">
         <div>
-          <h1 className="text-4xl text-foreground mb-2">Report Center</h1>
-          <p className="text-muted-foreground">Generate and download professional water quality reports</p>
+          <h1 className="text-4xl text-foreground mb-2 font-semibold">Report Center</h1>
+          <p className="text-muted-foreground">View and download real analysis reports from your backend database</p>
         </div>
         
-        <Button className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all">
-          <FileText className="w-4 h-4 mr-2" />
-          New Report
-        </Button>
+        <Link to="/app/analysis">
+          <Button className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all">
+            <FlaskConical className="w-4 h-4 mr-2" />
+            New Analysis
+          </Button>
+        </Link>
       </div>
 
-
-      {/* Report Preview */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="mb-8"
-      >
-        <Card className="border-border overflow-hidden">
-          {/* Document Header */}
-          <div className="bg-gradient-to-r from-[#0F172A] to-[#1E293B] p-8 text-white border-b border-white/10">
-            <div className="flex items-start justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <Droplets className="w-12 h-12 text-[#0EA5E9]" />
-                <div>
-                  <h2 className="text-2xl mb-1">AquaVision</h2>
-                  <p className="text-slate-300 text-sm">Water Quality Analysis Report</p>
-                </div>
-              </div>
-              
-              <Badge className="bg-[#10B981] text-white border-none">Certified</Badge>
-            </div>
-
-            <div className="grid grid-cols-3 gap-6 text-sm">
-              <div>
-                <div className="text-slate-400 mb-1">Report ID</div>
-                <div className="font-mono">#WQ-2026-1847</div>
-              </div>
-              <div>
-                <div className="text-slate-400 mb-1">Date Issued</div>
-                <div>June 24, 2026</div>
-              </div>
-              <div>
-                <div className="text-slate-400 mb-1">Valid Until</div>
-                <div>September 24, 2026</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Document Body */}
-          <div className="p-8 bg-white">
-            <div className="mb-8">
-              <h3 className="text-xl text-foreground mb-4">Sample Information</h3>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-[#0EA5E9] mt-0.5" />
-                  <div>
-                    <div className="text-sm text-muted-foreground mb-1">Location</div>
-                    <div className="text-foreground">Kitchen Tap, Main Building</div>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-3">
-                  <Calendar className="w-5 h-5 text-[#0EA5E9] mt-0.5" />
-                  <div>
-                    <div className="text-sm text-muted-foreground mb-1">Collection Date</div>
-                    <div className="text-foreground">June 24, 2026, 14:30</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-8">
-              <h3 className="text-xl text-foreground mb-4">Analysis Results</h3>
-              <div className="bg-gradient-to-br from-[#0EA5E9]/10 to-[#10B981]/10 rounded-xl p-6 border border-[#0EA5E9]/20">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="text-6xl text-[#10B981]">82</div>
-                  <div>
-                    <div className="text-2xl text-foreground mb-1">Water Quality Score</div>
-                    <div className="text-muted-foreground">Good - Safe for consumption</div>
-                  </div>
-                </div>
-                
-                <div className="grid md:grid-cols-3 gap-4 pt-6 border-t border-border">
-                  <div>
-                    <div className="text-sm text-muted-foreground mb-1">Turbidity</div>
-                    <div className="text-xl text-foreground">2.3 NTU</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted-foreground mb-1">Suspended Solids</div>
-                    <div className="text-xl text-foreground">12 mg/L</div>
-                  </div>
-                  <div>
-                    <div className="text-sm text-muted-foreground mb-1">Color Variance</div>
-                    <div className="text-xl text-foreground">18 TCU</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-8">
-              <h3 className="text-xl text-foreground mb-4">Conclusions</h3>
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981] mt-0.5 flex-shrink-0" />
-                  <p className="text-foreground">
-                    Water sample meets WHO drinking water quality standards
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981] mt-0.5 flex-shrink-0" />
-                  <p className="text-foreground">
-                    No harmful contaminants detected above threshold levels
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#10B981] mt-0.5 flex-shrink-0" />
-                  <p className="text-foreground">
-                    Minor color variance observed; optional filtration recommended for aesthetic purposes
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Signature Section */}
-            <div className="border-t border-border pt-6">
-              <div className="flex items-end justify-between">
-                <div>
-                  <div className="text-sm text-muted-foreground mb-2">Analyzed by</div>
-                  <div className="text-foreground">AquaVision AI System v2.1</div>
-                  <div className="text-sm text-muted-foreground">ISO 17025 Compliant</div>
-                </div>
-                
-                <div className="text-right">
-                  <div className="w-32 h-16 border-b-2 border-foreground mb-2"></div>
-                  <div className="text-sm text-muted-foreground">Digital Signature</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Document Footer */}
-          <div className="bg-slate-50 p-6 border-t border-border flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              This report is generated using AI-powered water analysis technology
-            </p>
-            
-            <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm">
-                <Share2 className="w-4 h-4 mr-2" />
-                Share
-              </Button>
-              <Button 
-                size="sm"
-                className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
-                onClick={() => generateReportPDF(mockReports[0])}
-                disabled={generatingId === mockReports[0].id}
-              >
-                <Download className="w-4 h-4 mr-2" />
-                {generatingId === mockReports[0].id ? "Generating..." : "Download PDF"}
-              </Button>
-            </div>
-          </div>
+      {loading ? (
+        <div className="p-16 flex flex-col items-center justify-center">
+          <Loader2 className="w-10 h-10 text-[#0EA5E9] animate-spin mb-3" />
+          <p className="text-muted-foreground">Loading analysis reports...</p>
+        </div>
+      ) : historyItems.length === 0 ? (
+        <Card className="p-12 text-center border-border">
+          <AlertCircle className="w-12 h-12 text-[#0EA5E9] mx-auto mb-4" />
+          <h3 className="text-xl font-semibold mb-2">No Reports Found</h3>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+            You haven't performed any water quality analyses yet. Upload a sample to generate your first certified report!
+          </p>
+          <Link to="/app/analysis">
+            <Button className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7]">
+              Start First Analysis
+            </Button>
+          </Link>
         </Card>
-      </motion.div>
-
-      {/* Report History */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-      >
-        <h2 className="text-2xl text-foreground mb-6">Recent Reports</h2>
-        <div className="space-y-4">
-          {mockReports.map((report, i) => (
-            <motion.div
-              key={report.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: 0.3 + i * 0.1 }}
-            >
-              <Card className="p-6 border-border hover:shadow-lg transition-shadow cursor-pointer">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-4 flex-1">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center flex-shrink-0">
-                      <FileText className="w-6 h-6 text-white" />
+      ) : (
+        <>
+          {/* Report Preview */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="mb-8"
+          >
+            <Card className="border-border overflow-hidden shadow-sm">
+              {/* Document Header */}
+              <div className="bg-gradient-to-r from-[#0F172A] to-[#1E293B] p-8 text-white border-b border-white/10">
+                <div className="flex items-start justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <Droplets className="w-10 h-10 text-[#0EA5E9]" />
+                    <div>
+                      <h2 className="text-2xl font-bold tracking-tight mb-1">AquaVision Report</h2>
+                      <p className="text-slate-300 text-sm">Certified Water Quality Analysis</p>
                     </div>
-                    
-                    <div className="flex-1">
-                      <h3 className="text-lg text-foreground mb-2">{report.title}</h3>
-                      <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                        <div className="flex items-center gap-2">
-                          <Calendar className="w-4 h-4" />
-                          {report.date}
+                  </div>
+                  
+                  <Badge className="bg-[#10B981] text-white border-none px-3 py-1 text-xs">
+                    Database Record #{selectedItem?.id}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-3 gap-6 text-sm">
+                  <div>
+                    <div className="text-slate-400 mb-1">Report ID</div>
+                    <div className="font-mono">#AQV-{selectedItem?.id || "101"}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 mb-1">Date Analyzed</div>
+                    <div>{formatDateString(selectedItem?.analysed_at)}</div>
+                  </div>
+                  <div>
+                    <div className="text-slate-400 mb-1">AI Classification</div>
+                    <div className="font-semibold text-[#0EA5E9]">{selectedItem?.classification}</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Document Body */}
+              {detailLoading ? (
+                <div className="p-12 flex justify-center items-center">
+                  <Loader2 className="w-8 h-8 text-[#0EA5E9] animate-spin" />
+                </div>
+              ) : reportDetail ? (
+                <div className="p-8 bg-white text-slate-800 space-y-8">
+                  {/* Sample Information */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Sample Information</h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="flex items-start gap-3">
+                        <MapPin className="w-5 h-5 text-[#0EA5E9] mt-0.5" />
+                        <div>
+                          <div className="text-sm text-slate-500 mb-0.5">Sample Name</div>
+                          <div className="font-medium text-slate-900">{reportDetail.image_name || "Water Sample"}</div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <MapPin className="w-4 h-4" />
-                          {report.location}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Droplets className="w-4 h-4" />
-                          {report.samples} samples
+                      </div>
+                      
+                      <div className="flex items-start gap-3">
+                        <Calendar className="w-5 h-5 text-[#0EA5E9] mt-0.5" />
+                        <div>
+                          <div className="text-sm text-slate-500 mb-0.5">Timestamp</div>
+                          <div className="font-medium text-slate-900">{formatDateString(reportDetail.analysed_at)}</div>
                         </div>
                       </div>
                     </div>
                   </div>
-                  
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <div className="text-2xl text-foreground mb-1">{report.avgScore}</div>
-                      <div className="text-xs text-muted-foreground">Avg Score</div>
+
+                  {/* Analysis Score Card */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Analysis Summary</h3>
+                    <div className="bg-gradient-to-br from-[#0EA5E9]/10 to-[#10B981]/10 rounded-xl p-6 border border-[#0EA5E9]/20">
+                      <div className="flex items-center gap-6 mb-6">
+                        <div className="text-6xl font-bold text-[#10B981]">
+                          {reportDetail.prediction.score}
+                        </div>
+                        <div>
+                          <div className="text-2xl font-bold text-slate-900 mb-1">
+                            Water Quality Score (WQS)
+                          </div>
+                          <div className="text-slate-600 font-medium">
+                            {reportDetail.prediction.classification} · {reportDetail.prediction.confidence}% AI Confidence
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="grid md:grid-cols-4 gap-4 pt-6 border-t border-slate-200 text-sm">
+                        <div>
+                          <div className="text-xs text-slate-500 mb-1">Turbidity</div>
+                          <div className="text-lg font-bold text-slate-900">{reportDetail.features.turbidity} NTU</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-500 mb-1">Particles</div>
+                          <div className="text-lg font-bold text-slate-900">{reportDetail.features.particle_count} count</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-500 mb-1">Suspended Solids</div>
+                          <div className="text-lg font-bold text-slate-900">{reportDetail.features.suspended_solids} mg/L</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-slate-500 mb-1">Estimated TDS</div>
+                          <div className="text-lg font-bold text-slate-900">{reportDetail.prediction.tds_min}-{reportDetail.prediction.tds_max} mg/L</div>
+                        </div>
+                      </div>
                     </div>
-                    
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => generateReportPDF(report)}
-                      disabled={generatingId === report.id}
-                    >
-                      <Download className="w-4 h-4" />
-                    </Button>
+                  </div>
+
+                  {/* Recommendations */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">AI Diagnostic Conclusions</h3>
+                    <div className="space-y-3">
+                      {reportDetail.prediction.recommendations.map((rec, idx) => (
+                        <div key={idx} className="flex items-start gap-3">
+                          <CheckCircle2 className="w-5 h-5 text-[#10B981] mt-0.5 flex-shrink-0" />
+                          <p className="text-slate-700 text-sm">{rec}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Signature Section */}
+                  <div className="border-t border-slate-200 pt-6">
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <div className="text-xs text-slate-400 mb-1">Analyzed System</div>
+                        <div className="font-semibold text-slate-800 text-sm">AquaVision Machine Learning Engine v2.0</div>
+                        <div className="text-xs text-slate-400">OpenCV & Scikit-Learn Pipeline</div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <div className="w-32 h-10 border-b-2 border-slate-400 mb-1 font-mono text-xs text-slate-400 flex items-end justify-center">
+                          VERIFIED_DB
+                        </div>
+                        <div className="text-xs text-slate-400">Digital Record Verification</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </Card>
-            </motion.div>
-          ))}
-        </div>
-      </motion.div>
+              ) : null}
+
+              {/* Document Footer */}
+              <div className="bg-slate-50 p-6 border-t border-border flex items-center justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Generated directly from recorded database analysis metrics
+                </p>
+                
+                <div className="flex items-center gap-3">
+                  <Button 
+                    size="sm"
+                    className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
+                    onClick={() => generateReportPDF(selectedItem.id)}
+                    disabled={generatingId === selectedItem.id}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {generatingId === selectedItem.id ? "Generating PDF..." : "Download Certified PDF"}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+
+          {/* Recent Reports List */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
+            <h2 className="text-2xl text-foreground mb-6 font-semibold">Saved Analysis Reports</h2>
+            <div className="space-y-4">
+              {historyItems.map((item, i) => (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.3, delay: i * 0.05 }}
+                >
+                  <Card 
+                    onClick={() => setSelectedReportId(item.id)}
+                    className={`p-6 border-border hover:shadow-lg transition-all cursor-pointer ${
+                      selectedReportId === item.id ? "ring-2 ring-[#0EA5E9] bg-accent/40" : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4 flex-1">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center flex-shrink-0">
+                          <FileText className="w-6 h-6 text-white" />
+                        </div>
+                        
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-foreground mb-1">
+                            {item.image_name} <span className="text-sm font-mono text-muted-foreground">#{item.id}</span>
+                          </h3>
+                          <div className="flex items-center gap-6 text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-[#0EA5E9]" />
+                              {formatDateString(item.analysed_at)}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Droplets className="w-4 h-4 text-[#10B981]" />
+                              {item.turbidity} NTU
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-4">
+                        <div className="text-right">
+                          <div className="text-2xl font-bold text-foreground mb-0.5">{item.quality_score}</div>
+                          <div className="text-xs text-muted-foreground">WQS Score</div>
+                        </div>
+                        
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            generateReportPDF(item.id);
+                          }}
+                          disabled={generatingId === item.id}
+                        >
+                          {generatingId === item.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </>
+      )}
     </div>
   );
 }
