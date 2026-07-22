@@ -1,21 +1,37 @@
 import { Link, useNavigate } from "react-router";
-import { Droplets } from "lucide-react";
+import { Droplets, Loader2 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Card } from "../components/ui/card";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { loginUser } from "../services/api";
+import { toast } from "sonner";
 
 export function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock login - navigate to dashboard
-    navigate("/app");
+    if (!email.trim() || !password.trim()) {
+      toast.error("Please enter both email and password.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await loginUser(email, password);
+      toast.success(`Welcome back, ${res.user.full_name}!`);
+      navigate("/app");
+    } catch (err: any) {
+      toast.error(err.message || "Invalid email or password.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -32,18 +48,18 @@ export function Login() {
             <Droplets className="w-10 h-10 text-[#0EA5E9]" />
             <div className="absolute inset-0 bg-[#0EA5E9] blur-lg opacity-50 group-hover:opacity-75 transition-opacity"></div>
           </div>
-          <span className="text-2xl tracking-tight text-slate-900">AquaVision</span>
+          <span className="text-2xl tracking-tight text-slate-900 font-bold">AquaVision</span>
         </Link>
 
         <Card className="p-8 border-slate-200 shadow-xl">
           <div className="mb-8">
-            <h1 className="text-3xl text-slate-900 mb-2">Welcome back</h1>
+            <h1 className="text-3xl text-slate-900 mb-2 font-semibold">Welcome back</h1>
             <p className="text-slate-600">Sign in to your account to continue</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Email Address</Label>
               <Input
                 id="email"
                 type="email"
@@ -75,15 +91,23 @@ export function Login() {
 
             <Button 
               type="submit" 
-              className="w-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all font-medium py-2.5"
             >
-              Sign In
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Signing In...
+                </span>
+              ) : (
+                "Sign In"
+              )}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm text-slate-600">
             Don't have an account?{" "}
-            <Link to="/signup" className="text-[#0EA5E9] hover:underline">
+            <Link to="/signup" className="text-[#0EA5E9] hover:underline font-medium">
               Sign up
             </Link>
           </div>

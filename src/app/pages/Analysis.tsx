@@ -5,6 +5,9 @@ import { Upload, X, FlaskConical } from "lucide-react";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router";
 
+import { analyzeWaterSample } from "../services/api";
+import { toast } from "sonner";
+
 export function Analysis() {
   const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
@@ -56,27 +59,35 @@ export function Analysis() {
   };
 
   const startAnalysis = async () => {
-    if (!file) return;
+    if (!file) {
+      toast.error("Please select an image file first");
+      return;
+    }
     
     setIsScanning(true);
-    setScanProgress(0);
+    setScanProgress(15);
+    setScanStage("Uploading sample to AI backend...");
     
-    // Stage 1: Detecting Particles
-    setScanStage("Detecting Particles...");
-    await simulateProgress(0, 33, 500);
-    
-    // Stage 2: Measuring Opacity
-    setScanStage("Measuring Opacity...");
-    await simulateProgress(33, 66, 500);
-    
-    // Stage 3: Calculating WQS
-    setScanStage("Calculating WQS...");
-    await simulateProgress(66, 100, 500);
-    
-    // Navigate to results
-    setTimeout(() => {
-      navigate("/app/results/1");
-    }, 500);
+    try {
+      // Step 1: Upload & analyze via backend
+      const progressPromise = simulateProgress(15, 85, 1200);
+      const apiPromise = analyzeWaterSample(file);
+
+      setScanStage("Extracting computer vision metrics...");
+      const [_, result] = await Promise.all([progressPromise, apiPromise]);
+
+      setScanStage("Finalizing Water Quality Score...");
+      setScanProgress(100);
+      toast.success("Analysis completed successfully!");
+
+      setTimeout(() => {
+        navigate(`/app/results/${result.analysis_id}`);
+      }, 400);
+
+    } catch (err: any) {
+      setIsScanning(false);
+      toast.error(err.message || "Failed to process image with backend");
+    }
   };
 
   const simulateProgress = (start: number, end: number, duration: number) => {
