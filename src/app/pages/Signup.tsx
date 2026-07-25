@@ -6,27 +6,21 @@ import { Label } from "../components/ui/label";
 import { Card } from "../components/ui/card";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { signupUser } from "../services/api";
 import { toast } from "sonner";
 
 export function Signup() {
   const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { name: "", email: "", password: "", phone: "" }
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      toast.error("Please fill in all required fields.");
-      return;
-    }
-
+  const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const res = await signupUser(name, email, password, phone);
+      const res = await signupUser(data.name, data.email, data.password, data.phone);
       toast.success(`Account created successfully! Welcome, ${res.user.full_name}.`);
       navigate("/app");
     } catch (err: any) {
@@ -44,7 +38,6 @@ export function Signup() {
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        {/* Logo */}
         <Link to="/" className="flex items-center justify-center gap-3 mb-8 group">
           <div className="relative">
             <Droplets className="w-10 h-10 text-[#0EA5E9]" />
@@ -59,18 +52,17 @@ export function Signup() {
             <p className="text-slate-600">Start analyzing water quality with AI</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="name">Full Name *</Label>
               <Input
                 id="name"
                 type="text"
                 placeholder="John Doe"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
-                required
+                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.name ? 'border-destructive' : ''}`}
+                {...register("name", { required: "Full name is required" })}
               />
+              {errors.name && <p className="text-xs text-destructive">{errors.name.message as string}</p>}
             </div>
 
             <div className="space-y-2">
@@ -79,11 +71,10 @@ export function Signup() {
                 id="email"
                 type="email"
                 placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
-                required
+                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.email ? 'border-destructive' : ''}`}
+                {...register("email", { required: "Email is required", pattern: { value: /^\S+@\S+$/i, message: "Invalid email" } })}
               />
+              {errors.email && <p className="text-xs text-destructive">{errors.email.message as string}</p>}
             </div>
 
             <div className="space-y-2">
@@ -92,9 +83,8 @@ export function Signup() {
                 id="phone"
                 type="tel"
                 placeholder="+1 (555) 000-0000"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
                 className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
+                {...register("phone")}
               />
             </div>
 
@@ -104,12 +94,14 @@ export function Signup() {
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
-                required
+                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.password ? 'border-destructive' : ''}`}
+                {...register("password", { required: "Password is required", minLength: { value: 6, message: "Password must be at least 6 characters" } })}
               />
-              <p className="text-xs text-slate-500">Must be at least 6 characters</p>
+              {errors.password ? (
+                 <p className="text-xs text-destructive">{errors.password.message as string}</p>
+              ) : (
+                 <p className="text-xs text-slate-500">Must be at least 6 characters</p>
+              )}
             </div>
 
             <Button 

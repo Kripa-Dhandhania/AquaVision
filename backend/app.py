@@ -3,7 +3,11 @@ import uuid
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
-from database import init_db, save_analysis, get_analysis_by_id, get_all_analyses
+from database import (
+    init_db, save_analysis, get_analysis_by_id, get_all_analyses,
+    create_user, authenticate_user, update_user_profile, update_user_password,
+    delete_analysis
+)
 from ml.feature_extraction import extract_features
 from ml.predict import predict_water_quality
 
@@ -53,6 +57,12 @@ def analyze_sample():
 
     # 3. Store in Database
     user_id = request.form.get("user_id", 1, type=int)
+    latitude_str = request.form.get("latitude")
+    longitude_str = request.form.get("longitude")
+    
+    latitude = float(latitude_str) if latitude_str else None
+    longitude = float(longitude_str) if longitude_str else None
+
     image_url_path = f"/uploads/{unique_filename}"
     
     analysis_id = save_analysis(
@@ -60,7 +70,9 @@ def analyze_sample():
         image_name=file.filename,
         image_path=image_url_path,
         features=features,
-        prediction=prediction
+        prediction=prediction,
+        latitude=latitude,
+        longitude=longitude
     )
 
     response_data = {
@@ -102,10 +114,19 @@ def get_results(analysis_id):
         "analysed_at": result["analysed_at"],
         "image_name": result["image_name"],
         "image_url": f"http://localhost:5000{result['image_path']}",
+        "latitude": result.get("latitude"),
+        "longitude": result.get("longitude"),
         "features": features,
         "prediction": prediction,
         "lab_tests": result["lab_tests"]
     }), 200
+
+@app.route('/api/results/<int:analysis_id>', methods=['DELETE'])
+def remove_analysis(analysis_id):
+    success, error = delete_analysis(analysis_id)
+    if success:
+        return jsonify({"message": "Analysis deleted successfully"}), 200
+    return jsonify({"error": error}), 500
 
 @app.route('/api/history', methods=['GET'])
 def get_history():
@@ -123,11 +144,12 @@ def get_history():
             "confidence": item["confidence"],
             "turbidity": item["turbidity_score"],
             "particles": item["particle_count"],
-            "analysed_at": item["analysed_at"]
+            "analysed_at": item["analysed_at"],
+            "latitude": item.get("latitude"),
+            "longitude": item.get("longitude")
         })
     return jsonify(formatted_history), 200
 
-from database import init_db, save_analysis, get_analysis_by_id, get_all_analyses, create_user, authenticate_user
 
 @app.route('/api/auth/login', methods=['POST'])
 def login():
@@ -171,6 +193,40 @@ def signup():
         "user": user,
         "token": f"user_session_token_{user['user_id']}"
     }), 201
+
+@app.route('/api/user/profile', methods=['PUT'])
+def update_profile():
+    data = request.json or {}
+    user_id = data.get("user_id")
+    full_name = data.get("full_name")
+    email = data.get("email")
+    phone = data.get("phone", "")
+
+    if not user_id or not full_name or not email:
+        return jsonify({"error": "User ID, full name, and email are required"}), 400
+    
+    user, error = update_user_profile(user_id, full_name, email, phone)
+    if error:
+        return jsonify({"error": error}), 400
+    return jsonify({"status": "success", "user": user}), 200
+
+@app.route('/api/user/password', methods=['PUT'])
+def update_password():
+    data = request.json or {}
+    user_id = data.get("user_id")
+    new_password = data.get("new_password")
+
+    if not user_id or not new_password:
+        return jsonify({"error": "User ID and new password are required"}), 400
+    
+    if len(new_password) < 6:
+        return jsonify({"error": "Password must be at least 6 characters long"}), 400
+
+    success, error = update_user_password(user_id, new_password)
+    if success:
+        return jsonify({"status": "success"}), 200
+    return jsonify({"error": error}), 400
+
 
 @app.route('/uploads/<path:filename>')
 def serve_uploads(filename):

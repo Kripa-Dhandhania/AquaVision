@@ -6,25 +6,21 @@ import { Label } from "../components/ui/label";
 import { Card } from "../components/ui/card";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { loginUser } from "../services/api";
 import { toast } from "sonner";
 
 export function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { email: "", password: "" }
+  });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      toast.error("Please enter both email and password.");
-      return;
-    }
-
+  const onSubmit = async (data: any) => {
     setLoading(true);
     try {
-      const res = await loginUser(email, password);
+      const res = await loginUser(data.email, data.password);
       toast.success(`Welcome back, ${res.user.full_name}!`);
       navigate("/app");
     } catch (err: any) {
@@ -42,7 +38,6 @@ export function Login() {
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        {/* Logo */}
         <Link to="/" className="flex items-center justify-center gap-3 mb-8 group">
           <div className="relative">
             <Droplets className="w-10 h-10 text-[#0EA5E9]" />
@@ -57,18 +52,17 @@ export function Login() {
             <p className="text-slate-600">Sign in to your account to continue</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
-                required
+                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.email ? 'border-destructive' : ''}`}
+                {...register("email", { required: "Email is required", pattern: { value: /^\S+@\S+$/i, message: "Invalid email" } })}
               />
+              {errors.email && <p className="text-xs text-destructive">{errors.email.message as string}</p>}
             </div>
 
             <div className="space-y-2">
@@ -82,11 +76,10 @@ export function Login() {
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
-                required
+                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.password ? 'border-destructive' : ''}`}
+                {...register("password", { required: "Password is required" })}
               />
+              {errors.password && <p className="text-xs text-destructive">{errors.password.message as string}</p>}
             </div>
 
             <Button 

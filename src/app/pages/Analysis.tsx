@@ -69,9 +69,26 @@ export function Analysis() {
     setScanStage("Uploading sample to AI backend...");
     
     try {
-      // Step 1: Upload & analyze via backend
+      // Capture Location
+      setScanStage("Capturing sample location...");
+      let coords: {lat: number, lng: number} | undefined = undefined;
+      if (navigator.geolocation) {
+        try {
+          coords = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(
+              (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+              (err) => resolve(undefined),
+              { timeout: 3000 }
+            );
+          });
+        } catch (e) {
+          // Ignore location errors
+        }
+      }
+
+      setScanStage("Uploading sample to AI backend...");
       const progressPromise = simulateProgress(15, 85, 1200);
-      const apiPromise = analyzeWaterSample(file);
+      const apiPromise = analyzeWaterSample(file, coords);
 
       setScanStage("Extracting computer vision metrics...");
       const [_, result] = await Promise.all([progressPromise, apiPromise]);

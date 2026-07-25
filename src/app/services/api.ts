@@ -47,6 +47,8 @@ export interface AnalysisResponse {
   features: WaterFeatures;
   prediction: PredictionResult;
   lab_tests?: LabTest[];
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface HistoryItem {
@@ -59,6 +61,8 @@ export interface HistoryItem {
   turbidity: number;
   particles: number;
   analysed_at: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 // User Session Storage Helpers
@@ -83,9 +87,6 @@ export function clearStoredUser() {
   localStorage.removeItem("aquavision_token");
 }
 
-/**
- * Registers a new user account with SQLite backend.
- */
 export async function signupUser(name: string, email: string, password: string, phone?: string): Promise<AuthResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/signup`, {
     method: "POST",
@@ -102,9 +103,6 @@ export async function signupUser(name: string, email: string, password: string, 
   return data;
 }
 
-/**
- * Authenticates user credentials against SQLite backend.
- */
 export async function loginUser(email: string, password: string): Promise<AuthResponse> {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
@@ -121,14 +119,45 @@ export async function loginUser(email: string, password: string): Promise<AuthRe
   return data;
 }
 
-/**
- * Uploads water sample image to Python Flask API for CV and ML analysis.
- */
-export async function analyzeWaterSample(file: File): Promise<AnalysisResponse> {
+export async function updateUserProfile(userId: number, fullName: string, email: string, phone?: string): Promise<{status: string, user: UserProfile}> {
+  const response = await fetch(`${API_BASE_URL}/user/profile`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, full_name: fullName, email, phone }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error || "Failed to update profile.");
+  }
+
+  setStoredUser(data.user);
+  return data;
+}
+
+export async function updateUserPassword(userId: number, newPassword: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/user/password`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, new_password: newPassword }),
+  });
+
+  if (!response.ok) {
+    const data = await response.json();
+    throw new Error(data.error || "Failed to update password.");
+  }
+}
+
+export async function analyzeWaterSample(file: File, coords?: {lat: number, lng: number}): Promise<AnalysisResponse> {
   const user = getStoredUser();
   const formData = new FormData();
   formData.append("file", file);
   formData.append("user_id", user ? String(user.user_id) : "1");
+  
+  if (coords) {
+    formData.append("latitude", String(coords.lat));
+    formData.append("longitude", String(coords.lng));
+  }
 
   const response = await fetch(`${API_BASE_URL}/analyze`, {
     method: "POST",
@@ -143,9 +172,6 @@ export async function analyzeWaterSample(file: File): Promise<AnalysisResponse> 
   return response.json();
 }
 
-/**
- * Fetches analysis report details by analysis ID.
- */
 export async function getAnalysisResult(analysisId: string | number): Promise<AnalysisResponse> {
   const response = await fetch(`${API_BASE_URL}/results/${analysisId}`);
   if (!response.ok) {
@@ -154,9 +180,6 @@ export async function getAnalysisResult(analysisId: string | number): Promise<An
   return response.json();
 }
 
-/**
- * Fetches list of all historical water quality analyses.
- */
 export async function getAnalysisHistory(): Promise<HistoryItem[]> {
   const user = getStoredUser();
   const userIdQuery = user ? `?user_id=${user.user_id}` : "";
@@ -165,4 +188,13 @@ export async function getAnalysisHistory(): Promise<HistoryItem[]> {
     throw new Error("Failed to fetch analysis history.");
   }
   return response.json();
+}
+
+export async function deleteAnalysis(analysisId: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/results/${analysisId}`, {
+    method: "DELETE"
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to delete analysis ID: ${analysisId}`);
+  }
 }

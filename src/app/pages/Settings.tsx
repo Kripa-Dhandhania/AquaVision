@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { User, Bell, Key, Shield, Copy, Check, Save, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, useEffect } from "react";
-import { getStoredUser, setStoredUser } from "../services/api";
+import { getStoredUser, setStoredUser, updateUserProfile, updateUserPassword } from "../services/api";
 import { toast } from "sonner";
 
 export function Settings() {
@@ -21,6 +21,12 @@ export function Settings() {
   const [email, setEmail] = useState(storedUser?.email || "");
   const [phone, setPhone] = useState(storedUser?.phone || "");
   const [saving, setSaving] = useState(false);
+
+  // Password form state
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
     const u = getStoredUser();
@@ -42,19 +48,39 @@ export function Settings() {
       toast.error("Name and email are required.");
       return;
     }
+    const current = getStoredUser();
+    if (!current) return;
+
     setSaving(true);
     try {
-      // Update local storage with new values so sidebar reflects immediately
-      const current = getStoredUser();
-      if (current) {
-        setStoredUser({ ...current, full_name: fullName.trim(), email: email.trim(), phone: phone.trim() });
-      }
-      await new Promise((r) => setTimeout(r, 500)); // small UX delay
+      await updateUserProfile(current.user_id, fullName.trim(), email.trim(), phone.trim());
       toast.success("Profile updated successfully!");
-    } catch (e) {
-      toast.error("Failed to save profile.");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to save profile.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleUpdatePassword = async () => {
+    if (!newPassword || newPassword !== confirmPassword) {
+      toast.error("New passwords do not match or are empty.");
+      return;
+    }
+    const current = getStoredUser();
+    if (!current) return;
+
+    setSavingPassword(true);
+    try {
+      await updateUserPassword(current.user_id, newPassword);
+      toast.success("Password updated successfully!");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to update password.");
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -269,21 +295,22 @@ export function Settings() {
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="currentPassword">Current Password</Label>
-                      <Input id="currentPassword" type="password" className="border-border" />
+                      <Input id="currentPassword" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="border-border" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="newPassword">New Password</Label>
-                      <Input id="newPassword" type="password" className="border-border" />
+                      <Input id="newPassword" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="border-border" />
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                      <Input id="confirmPassword" type="password" className="border-border" />
+                      <Input id="confirmPassword" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="border-border" />
                     </div>
                     <Button
+                      disabled={savingPassword}
                       className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
-                      onClick={() => toast.info("Password update coming soon.")}
+                      onClick={handleUpdatePassword}
                     >
-                      Update Password
+                      {savingPassword ? "Updating..." : "Update Password"}
                     </Button>
                   </div>
                 </div>

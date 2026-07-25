@@ -178,6 +178,8 @@ def init_db():
             quality_score DECIMAL(5,2),
             classification VARCHAR(50) NOT NULL,
             confidence DECIMAL(5,2),
+            latitude DECIMAL(10,8),
+            longitude DECIMAL(11,8),
             analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
             FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id) ON DELETE CASCADE
@@ -196,6 +198,8 @@ def init_db():
             quality_score REAL,
             classification TEXT NOT NULL,
             confidence REAL,
+            latitude REAL,
+            longitude REAL,
             analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(user_id),
             FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id)
@@ -274,6 +278,33 @@ def init_db():
         );
         """)
 
+    # Migration: Add latitude/longitude columns if they don't exist yet
+    # This handles the case where the table was created before these columns were added.
+    if USE_MYSQL:
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) as cnt FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'water_analysis' AND COLUMN_NAME = 'latitude'
+            """, (MYSQL_DB,))
+            result = cursor.fetchone()
+            col_count = result['cnt'] if isinstance(result, dict) else result[0]
+            if col_count == 0:
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN latitude DECIMAL(10,8) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN longitude DECIMAL(11,8) NULL;")
+                print("[+] Migration: Added latitude/longitude columns to water_analysis.")
+        except Exception as e:
+            print(f"[!] Migration check failed (non-critical): {e}")
+    else:
+        try:
+            cursor.execute("PRAGMA table_info(water_analysis)")
+            cols = [row['name'] if isinstance(row, dict) else row[1] for row in cursor.fetchall()]
+            if 'latitude' not in cols:
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN latitude REAL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN longitude REAL;")
+                print("[+] Migration: Added latitude/longitude columns to water_analysis (SQLite).")
+        except Exception as e:
+            print(f"[!] Migration check failed (non-critical): {e}")
+
     conn.commit()
     conn.close()
     if USE_MYSQL:
@@ -336,7 +367,47 @@ def authenticate_user(email, password):
 
     return None, "Invalid email address or password."
 
-def save_analysis(user_id, image_name, image_path, features, prediction):
+def update_user_profile(user_id, full_name, email, phone):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    clean_email = email.strip().lower()
+
+    # Check if email is used by someone else
+    cursor.execute("SELECT user_id FROM users WHERE email = ? AND user_id != ?", (clean_email, user_id))
+    if cursor.fetchone():
+        conn.close()
+        return None, "Email address is already in use by another account."
+
+    try:
+        cursor.execute("""
+        UPDATE users SET full_name = ?, email = ?, phone = ? WHERE user_id = ?
+        """, (full_name.strip(), clean_email, phone.strip(), user_id))
+        conn.commit()
+        conn.close()
+        return {
+            "user_id": user_id,
+            "full_name": full_name.strip(),
+            "email": clean_email,
+            "phone": phone.strip()
+        }, None
+    except Exception as e:
+        conn.close()
+        return None, str(e)
+
+def update_user_password(user_id, new_password):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    password_hash = generate_password_hash(new_password)
+    try:
+        cursor.execute("UPDATE users SET password_hash = ? WHERE user_id = ?", (password_hash, user_id))
+        conn.commit()
+        conn.close()
+        return True, None
+    except Exception as e:
+        conn.close()
+        return False, str(e)
+
+def save_analysis(user_id, image_name, image_path, features, prediction, latitude=None, longitude=None):
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -349,8 +420,9 @@ def save_analysis(user_id, image_name, image_path, features, prediction):
     cursor.execute("""
     INSERT INTO water_analysis (
         user_id, image_id, particle_count, turbidity_score,
-        brightness, texture_score, quality_score, classification, confidence
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        brightness, texture_score, quality_score, classification, confidence,
+        latitude, longitude
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         user_id,
         image_id,
@@ -360,7 +432,9 @@ def save_analysis(user_id, image_name, image_path, features, prediction):
         features.get("color_variance", 0.0),
         prediction["score"],
         prediction["classification"],
-        prediction["confidence"]
+        prediction["confidence"],
+        latitude,
+        longitude
     ))
     analysis_id = cursor.lastrowid
 
@@ -405,7 +479,7 @@ def get_analysis_by_id(analysis_id):
     SELECT 
         wa.analysis_id, wa.user_id, wa.particle_count, wa.turbidity_score,
         wa.brightness, wa.texture_score, wa.quality_score, wa.classification,
-        wa.confidence, wa.analysed_at,
+        wa.confidence, wa.analysed_at, wa.latitude, wa.longitude,
         ui.image_name, ui.image_path,
         tds.estimated_tds_min, tds.estimated_tds_max, tds.tds_category, tds.remarks AS tds_remarks
     FROM water_analysis wa
@@ -442,6 +516,7 @@ def get_all_analyses(user_id=None):
         SELECT 
             wa.analysis_id, wa.particle_count, wa.turbidity_score,
             wa.quality_score, wa.classification, wa.confidence, wa.analysed_at,
+            wa.latitude, wa.longitude,
             ui.image_name, ui.image_path
         FROM water_analysis wa
         JOIN uploaded_images ui ON wa.image_id = ui.image_id
@@ -453,6 +528,7 @@ def get_all_analyses(user_id=None):
         SELECT 
             wa.analysis_id, wa.particle_count, wa.turbidity_score,
             wa.quality_score, wa.classification, wa.confidence, wa.analysed_at,
+            wa.latitude, wa.longitude,
             ui.image_name, ui.image_path
         FROM water_analysis wa
         JOIN uploaded_images ui ON wa.image_id = ui.image_id
@@ -462,3 +538,24 @@ def get_all_analyses(user_id=None):
     rows = cursor.fetchall()
     conn.close()
     return [dict(r) if not isinstance(r, dict) else r for r in rows]
+
+def delete_analysis(analysis_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # Deleting from water_analysis will cascade to lab_tests and tds_estimation.
+        # But we also need to delete the uploaded_images row associated with it.
+        # Let's get the image_id first.
+        cursor.execute("SELECT image_id FROM water_analysis WHERE analysis_id = ?", (analysis_id,))
+        row = cursor.fetchone()
+        if row:
+            image_id = row["image_id"] if isinstance(row, dict) else row[0]
+            cursor.execute("DELETE FROM water_analysis WHERE analysis_id = ?", (analysis_id,))
+            cursor.execute("DELETE FROM uploaded_images WHERE image_id = ?", (image_id,))
+        
+        conn.commit()
+        conn.close()
+        return True, None
+    except Exception as e:
+        conn.close()
+        return False, str(e)

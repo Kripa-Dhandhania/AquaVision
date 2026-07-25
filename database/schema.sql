@@ -56,6 +56,8 @@ CREATE TABLE water_analysis (
     quality_score DECIMAL(5,2),
     classification VARCHAR(50) NOT NULL,
     confidence DECIMAL(5,2),
+    latitude DECIMAL(10,8),
+    longitude DECIMAL(11,8),
     analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
