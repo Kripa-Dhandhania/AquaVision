@@ -20,7 +20,7 @@ export function Analysis() {
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    
+
     const droppedFile = e.dataTransfer.files[0];
     if (droppedFile && droppedFile.type.startsWith('image/')) {
       setFile(droppedFile);
@@ -63,15 +63,15 @@ export function Analysis() {
       toast.error("Please select an image file first");
       return;
     }
-    
+
     setIsScanning(true);
     setScanProgress(15);
-    setScanStage("Uploading sample to AI backend...");
-    
+    setScanStage("Uploading sample to ML backend...");
+
     try {
       // Capture Location
       setScanStage("Capturing sample location...");
-      let coords: {lat: number, lng: number} | undefined = undefined;
+      let coords: { lat: number, lng: number } | undefined = undefined;
       if (navigator.geolocation) {
         try {
           coords = await new Promise((resolve, reject) => {
@@ -86,7 +86,7 @@ export function Analysis() {
         }
       }
 
-      setScanStage("Uploading sample to AI backend...");
+      setScanStage("Uploading sample to ML backend...");
       const progressPromise = simulateProgress(15, 85, 1200);
       const apiPromise = analyzeWaterSample(file, coords);
 
@@ -112,12 +112,12 @@ export function Analysis() {
       const steps = 20;
       const increment = (end - start) / steps;
       const stepDuration = duration / steps;
-      
+
       let current = start;
       const interval = setInterval(() => {
         current += increment;
         setScanProgress(Math.min(current, end));
-        
+
         if (current >= end) {
           clearInterval(interval);
           resolve(true);
@@ -131,7 +131,7 @@ export function Analysis() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-4xl text-foreground mb-2">Water Analysis</h1>
-        <p className="text-muted-foreground">Upload a water sample photo for AI-powered analysis</p>
+        <p className="text-muted-foreground">Upload a water sample photo for ML-powered analysis</p>
       </div>
 
       {!isScanning ? (
@@ -148,8 +148,8 @@ export function Analysis() {
                 onDragLeave={handleDragLeave}
                 className={`
                   border-2 border-dashed rounded-xl p-12 text-center transition-all cursor-pointer
-                  ${isDragging 
-                    ? 'border-[#0EA5E9] bg-[#0EA5E9]/5 shadow-lg shadow-[#0EA5E9]/20' 
+                  ${isDragging
+                    ? 'border-[#0EA5E9] bg-[#0EA5E9]/5 shadow-lg shadow-[#0EA5E9]/20'
                     : 'border-border hover:border-[#0EA5E9]/50 hover:bg-accent'
                   }
                 `}
@@ -157,14 +157,14 @@ export function Analysis() {
                 <div className="flex flex-col items-center gap-4">
                   <div className={`
                     w-20 h-20 rounded-2xl flex items-center justify-center transition-all
-                    ${isDragging 
-                      ? 'bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] scale-110' 
+                    ${isDragging
+                      ? 'bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] scale-110'
                       : 'bg-gradient-to-br from-[#0EA5E9]/20 to-[#0284C7]/20'
                     }
                   `}>
                     <Upload className={`w-10 h-10 ${isDragging ? 'text-white' : 'text-[#0EA5E9]'}`} />
                   </div>
-                  
+
                   <div>
                     <h3 className="text-xl text-foreground mb-2">
                       {isDragging ? "Drop your sample here" : "Upload water sample"}
@@ -182,7 +182,7 @@ export function Analysis() {
                     id="file-upload"
                   />
                   <label htmlFor="file-upload">
-                    <Button 
+                    <Button
                       type="button"
                       className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all cursor-pointer"
                       onClick={() => document.getElementById('file-upload')?.click()}
@@ -199,9 +199,9 @@ export function Analysis() {
             ) : (
               <div className="space-y-6">
                 <div className="relative rounded-xl overflow-hidden bg-black">
-                  <img 
-                    src={preview} 
-                    alt="Water sample" 
+                  <img
+                    src={preview}
+                    alt="Water sample"
                     className="w-full h-auto max-h-96 object-contain"
                   />
                   <button
@@ -219,7 +219,7 @@ export function Analysis() {
                       {(file?.size! / 1024 / 1024).toFixed(2)} MB
                     </div>
                   </div>
-                  
+
                   <Button
                     onClick={startAnalysis}
                     className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
@@ -242,23 +242,23 @@ export function Analysis() {
             <div className="space-y-8">
               {/* Image with scanning animation */}
               <div className="relative rounded-xl overflow-hidden bg-black">
-                <img 
-                  src={preview!} 
-                  alt="Water sample" 
+                <img
+                  src={preview!}
+                  alt="Water sample"
                   className="w-full h-auto max-h-96 object-contain opacity-90"
                 />
-                
+
                 {/* Scanning laser line */}
                 <motion.div
                   className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#0EA5E9] to-transparent shadow-lg shadow-[#0EA5E9]"
                   animate={{ top: ['0%', '100%'] }}
-                  transition={{ 
-                    duration: 1.5, 
-                    repeat: Infinity, 
-                    ease: "linear" 
+                  transition={{
+                    duration: 1.5,
+                    repeat: Infinity,
+                    ease: "linear"
                   }}
                 />
-                
+
                 {/* Scanning overlay */}
                 <div className="absolute inset-0 bg-gradient-to-b from-[#0EA5E9]/10 to-transparent pointer-events-none" />
               </div>
@@ -269,7 +269,7 @@ export function Analysis() {
                   <div className="text-lg text-foreground">{scanStage}</div>
                   <div className="text-lg text-[#0EA5E9]">{Math.round(scanProgress)}%</div>
                 </div>
-                
+
                 <div className="h-2 bg-accent rounded-full overflow-hidden">
                   <motion.div
                     className="h-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7]"
@@ -283,7 +283,7 @@ export function Analysis() {
               {/* Status */}
               <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-[#0EA5E9]/10 border border-[#0EA5E9]/20">
                 <div className="w-2 h-2 rounded-full bg-[#0EA5E9] animate-pulse" />
-                <span className="text-[#0EA5E9]">AI processing in progress...</span>
+                <span className="text-[#0EA5E9]">ML processing in progress...</span>
               </div>
             </div>
           </Card>
@@ -302,12 +302,12 @@ export function Analysis() {
             <div className="text-3xl mb-2">1.5s</div>
             <div className="text-sm text-muted-foreground">Average scan time</div>
           </Card>
-          
+
           <Card className="p-6 border-border">
-            <div className="text-3xl mb-2">89%</div>
-            <div className="text-sm text-muted-foreground">AI accuracy rate</div>
+            <div className="text-3xl mb-2">72%</div>
+            <div className="text-sm text-muted-foreground">ML accuracy rate</div>
           </Card>
-          
+
           <Card className="p-6 border-border">
             <div className="text-3xl mb-2">10K+</div>
             <div className="text-sm text-muted-foreground">Samples analyzed</div>

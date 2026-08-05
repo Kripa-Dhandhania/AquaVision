@@ -24,7 +24,7 @@ export function AnalyzePage() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    
+
     const file = e.dataTransfer.files[0];
     if (file && file.type.startsWith("image/")) {
       setSelectedFile(file);
@@ -53,7 +53,7 @@ export function AnalyzePage() {
   return (
     <div className="flex min-h-screen">
       <AppSidebar />
-      
+
       <main className="flex-1 ml-64 p-8">
         {/* Header */}
         <div className="mb-8">
@@ -61,18 +61,17 @@ export function AnalyzePage() {
             Analyze Water Sample
           </h1>
           <p className="text-muted-foreground">
-            Upload a photo of your water sample for AI-powered quality analysis
+            Upload a photo of your water sample for ML-powered quality analysis
           </p>
         </div>
 
         <div className="max-w-3xl mx-auto">
           {/* Upload Zone */}
           <Card
-            className={`p-12 border-2 border-dashed transition-all ${
-              isDragging
+            className={`p-12 border-2 border-dashed transition-all ${isDragging
                 ? "border-[#0EA5E9] bg-[#0EA5E9]/5 scale-[1.02]"
                 : "border-border hover:border-[#0EA5E9]/50"
-            }`}
+              }`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}

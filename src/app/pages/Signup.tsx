@@ -49,7 +49,7 @@ export function Signup() {
         <Card className="p-8 border-slate-200 shadow-xl">
           <div className="mb-8">
             <h1 className="text-3xl text-slate-900 mb-2 font-semibold">Create your account</h1>
-            <p className="text-slate-600">Start analyzing water quality with AI</p>
+            <p className="text-slate-600">Start analyzing water quality with ML</p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
@@ -98,13 +98,13 @@ export function Signup() {
                 {...register("password", { required: "Password is required", minLength: { value: 6, message: "Password must be at least 6 characters" } })}
               />
               {errors.password ? (
-                 <p className="text-xs text-destructive">{errors.password.message as string}</p>
+                <p className="text-xs text-destructive">{errors.password.message as string}</p>
               ) : (
-                 <p className="text-xs text-slate-500">Must be at least 6 characters</p>
+                <p className="text-xs text-slate-500">Must be at least 6 characters</p>
               )}
             </div>
 
-            <Button 
+            <Button
               type="submit"
               disabled={loading}
               className="w-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all font-medium py-2.5"

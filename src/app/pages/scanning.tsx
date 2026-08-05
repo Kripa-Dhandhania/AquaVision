@@ -23,7 +23,7 @@ export function ScanningPage() {
       setTimeout(() => {
         setProgress(stage.progress);
         setStatus(stage.status);
-        
+
         if (stage.progress === 100) {
           setTimeout(() => {
             navigate("/results/1");
@@ -36,7 +36,7 @@ export function ScanningPage() {
   return (
     <div className="flex min-h-screen">
       <AppSidebar />
-      
+
       <main className="flex-1 ml-64 p-8 flex items-center justify-center">
         <Card className="w-full max-w-2xl p-12">
           <div className="text-center space-y-8">
@@ -56,7 +56,7 @@ export function ScanningPage() {
                     ease: "easeInOut",
                   }}
                 />
-                
+
                 {/* Middle Ring */}
                 <motion.div
                   className="absolute inset-4 rounded-full border-4 border-[#0EA5E9]/40"
@@ -71,7 +71,7 @@ export function ScanningPage() {
                     delay: 0.2,
                   }}
                 />
-                
+
                 {/* Inner Circle */}
                 <motion.div
                   className="absolute inset-8 rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#10B981] flex items-center justify-center"
@@ -127,9 +127,9 @@ export function ScanningPage() {
               >
                 {status}
               </motion.h2>
-              
+
               <Progress value={progress} className="h-2" />
-              
+
               <p className="text-sm text-muted-foreground">
                 {progress}% Complete
               </p>
@@ -137,7 +137,7 @@ export function ScanningPage() {
 
             {/* Info */}
             <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              Our AI engine is analyzing your water sample using advanced computer vision techniques
+              Our ML engine is analyzing your water sample using advanced computer vision techniques
               to detect contaminants, measure turbidity, and calculate the Water Quality Score.
             </p>
           </div>

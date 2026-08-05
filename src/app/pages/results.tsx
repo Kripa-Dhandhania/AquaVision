@@ -29,7 +29,7 @@ export function ResultsPage() {
   return (
     <div className="flex min-h-screen">
       <AppSidebar />
-      
+
       <main className="flex-1 ml-64 p-8">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
@@ -177,7 +177,7 @@ export function ResultsPage() {
               <CardHeader>
                 <CardTitle>Visual Analysis</CardTitle>
                 <p className="text-sm text-muted-foreground mt-1">
-                  AI-detected particles and contaminants overlay
+                  CV-detected particles and contaminants overlay
                 </p>
               </CardHeader>
               <CardContent>
@@ -198,7 +198,7 @@ export function ResultsPage() {
                         Original
                       </div>
                     </div>
-                    
+
                     {/* AI Overlay */}
                     <div className="flex-1 relative overflow-hidden">
                       <ImageWithFallback
@@ -210,7 +210,7 @@ export function ResultsPage() {
                       <div className="absolute top-1/4 left-1/3 w-8 h-8 border-2 border-[#0EA5E9] rounded-full animate-pulse" />
                       <div className="absolute top-1/2 right-1/4 w-6 h-6 border-2 border-[#10B981] rounded-full animate-pulse" style={{ animationDelay: '0.3s' }} />
                       <div className="absolute bottom-2 right-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-xs text-white">
-                        AI Analysis
+                        ML Analysis
                       </div>
                     </div>
                   </div>
