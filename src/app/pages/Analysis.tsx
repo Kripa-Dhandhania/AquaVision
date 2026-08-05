@@ -127,50 +127,58 @@ export function Analysis() {
   };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl text-foreground mb-2">Water Analysis</h1>
-        <p className="text-muted-foreground">Upload a water sample photo for ML-powered analysis</p>
+      <div className="border-b border-slate-200/60 dark:border-slate-800/80 pb-6">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 font-semibold px-2.5 py-0.5 text-xs">
+            Computer Vision ML
+          </span>
+          <span className="text-xs text-muted-foreground">• Real-time inference engine</span>
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
+          Water Purity <span className="gradient-text-ocean">Scanner</span>
+        </h1>
+        <p className="text-muted-foreground text-sm mt-1">Upload or capture a water sample photo to extract instant turbidity and contamination indicators</p>
       </div>
 
       {!isScanning ? (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.35 }}
         >
-          <Card className="p-8 border-border">
+          <Card className="glass-card p-8 rounded-3xl relative overflow-hidden">
             {!preview ? (
               <div
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 className={`
-                  border-2 border-dashed rounded-xl p-12 text-center transition-all cursor-pointer
+                  border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-300 cursor-pointer relative overflow-hidden group
                   ${isDragging
-                    ? 'border-[#0EA5E9] bg-[#0EA5E9]/5 shadow-lg shadow-[#0EA5E9]/20'
-                    : 'border-border hover:border-[#0EA5E9]/50 hover:bg-accent'
+                    ? 'border-sky-500 bg-sky-500/10 shadow-xl shadow-sky-500/20 scale-[1.01]'
+                    : 'border-slate-300 dark:border-slate-700/70 hover:border-sky-500/60 hover:bg-sky-500/5'
                   }
                 `}
               >
-                <div className="flex flex-col items-center gap-4">
+                <div className="flex flex-col items-center gap-4 relative z-10">
                   <div className={`
-                    w-20 h-20 rounded-2xl flex items-center justify-center transition-all
+                    w-20 h-20 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-md
                     ${isDragging
-                      ? 'bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] scale-110'
-                      : 'bg-gradient-to-br from-[#0EA5E9]/20 to-[#0284C7]/20'
+                      ? 'bg-gradient-to-br from-sky-500 to-emerald-400 scale-110 shadow-sky-500/40 text-white'
+                      : 'bg-gradient-to-br from-sky-500/20 to-teal-500/20 text-sky-500 group-hover:scale-105'
                     }
                   `}>
-                    <Upload className={`w-10 h-10 ${isDragging ? 'text-white' : 'text-[#0EA5E9]'}`} />
+                    <Upload className="w-9 h-9" />
                   </div>
 
                   <div>
-                    <h3 className="text-xl text-foreground mb-2">
-                      {isDragging ? "Drop your sample here" : "Upload water sample"}
+                    <h3 className="text-xl font-bold text-foreground font-heading mb-1">
+                      {isDragging ? "Drop sample image now" : "Upload Water Sample Image"}
                     </h3>
-                    <p className="text-muted-foreground mb-4">
-                      Drag and drop your image, or click to browse
+                    <p className="text-sm text-muted-foreground">
+                      Drag and drop high-resolution photo, or browse from local device
                     </p>
                   </div>
 
@@ -184,48 +192,50 @@ export function Analysis() {
                   <label htmlFor="file-upload">
                     <Button
                       type="button"
-                      className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all cursor-pointer"
+                      className="shimmer-btn text-white font-semibold rounded-xl px-6 py-2.5 shadow-lg shadow-sky-500/20 cursor-pointer"
                       onClick={() => document.getElementById('file-upload')?.click()}
                     >
-                      Select File
+                      Browse Files
                     </Button>
                   </label>
 
-                  <p className="text-sm text-muted-foreground mt-2">
-                    Supports: JPG, PNG, HEIC (Max 10MB)
-                  </p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                    <span>JPG, PNG, HEIC</span>
+                    <span>•</span>
+                    <span>Max 10MB</span>
+                  </div>
                 </div>
               </div>
             ) : (
               <div className="space-y-6">
-                <div className="relative rounded-xl overflow-hidden bg-black">
+                <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-2xl flex items-center justify-center p-2">
                   <img
                     src={preview}
-                    alt="Water sample"
-                    className="w-full h-auto max-h-96 object-contain"
+                    alt="Water sample preview"
+                    className="w-full h-auto max-h-96 object-contain rounded-xl"
                   />
                   <button
                     onClick={removeFile}
-                    className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors"
+                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-lg border border-white/10"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between p-4 rounded-lg bg-accent">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800/80">
                   <div>
-                    <div className="text-foreground mb-1">{file?.name}</div>
-                    <div className="text-sm text-muted-foreground">
-                      {(file?.size! / 1024 / 1024).toFixed(2)} MB
+                    <div className="text-sm font-bold text-foreground font-heading truncate">{file?.name}</div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      Sample Size: {(file?.size! / 1024 / 1024).toFixed(2)} MB
                     </div>
                   </div>
 
                   <Button
                     onClick={startAnalysis}
-                    className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
+                    className="shimmer-btn text-white font-semibold rounded-xl px-6 py-2.5 shadow-lg shadow-sky-500/20 flex items-center gap-2"
                   >
-                    Start Analysis
-                    <FlaskConical className="w-5 h-5 ml-2" />
+                    Run ML Analysis
+                    <FlaskConical className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
@@ -234,45 +244,44 @@ export function Analysis() {
         </motion.div>
       ) : (
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
+          initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.4 }}
         >
-          <Card className="p-8 border-border">
+          <Card className="glass-card p-8 rounded-3xl">
             <div className="space-y-8">
-              {/* Image with scanning animation */}
-              <div className="relative rounded-xl overflow-hidden bg-black">
+              {/* Image with laser scanning overlay */}
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-sky-500/30 shadow-2xl">
                 <img
                   src={preview!}
-                  alt="Water sample"
-                  className="w-full h-auto max-h-96 object-contain opacity-90"
+                  alt="Water sample under test"
+                  className="w-full h-auto max-h-96 object-contain opacity-85"
                 />
 
-                {/* Scanning laser line */}
+                {/* Laser scan line */}
                 <motion.div
-                  className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#0EA5E9] to-transparent shadow-lg shadow-[#0EA5E9]"
+                  className="absolute inset-x-0 h-1 bg-gradient-to-r from-transparent via-sky-400 to-transparent shadow-lg shadow-sky-400"
                   animate={{ top: ['0%', '100%'] }}
                   transition={{
-                    duration: 1.5,
+                    duration: 1.6,
                     repeat: Infinity,
-                    ease: "linear"
+                    ease: "easeInOut"
                   }}
                 />
 
-                {/* Scanning overlay */}
-                <div className="absolute inset-0 bg-gradient-to-b from-[#0EA5E9]/10 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-b from-sky-500/10 via-transparent to-emerald-500/10 pointer-events-none" />
               </div>
 
-              {/* Progress */}
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-lg text-foreground">{scanStage}</div>
-                  <div className="text-lg text-[#0EA5E9]">{Math.round(scanProgress)}%</div>
+              {/* Progress Bar & Details */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-semibold text-foreground font-heading">{scanStage}</span>
+                  <span className="font-mono font-bold text-sky-500">{Math.round(scanProgress)}%</span>
                 </div>
 
-                <div className="h-2 bg-accent rounded-full overflow-hidden">
+                <div className="h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300/40 dark:border-slate-700/50">
                   <motion.div
-                    className="h-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7]"
+                    className="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 rounded-full"
                     initial={{ width: 0 }}
                     animate={{ width: `${scanProgress}%` }}
                     transition={{ duration: 0.3 }}
@@ -280,40 +289,41 @@ export function Analysis() {
                 </div>
               </div>
 
-              {/* Status */}
-              <div className="flex items-center justify-center gap-3 p-4 rounded-lg bg-[#0EA5E9]/10 border border-[#0EA5E9]/20">
-                <div className="w-2 h-2 rounded-full bg-[#0EA5E9] animate-pulse" />
-                <span className="text-[#0EA5E9]">ML processing in progress...</span>
+              {/* Status Indicator */}
+              <div className="flex items-center justify-center gap-3 p-4 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                <div className="w-2 h-2 rounded-full bg-sky-500 animate-ping" />
+                <span>Executing Convolutional Neural Network Feature Extraction...</span>
               </div>
             </div>
           </Card>
         </motion.div>
       )}
 
-      {/* Info Cards */}
+      {/* Info Stats */}
       {!isScanning && (
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="grid md:grid-cols-3 gap-6 mt-8"
+          transition={{ duration: 0.4, delay: 0.15 }}
+          className="grid sm:grid-cols-3 gap-5"
         >
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-2">1.5s</div>
-            <div className="text-sm text-muted-foreground">Average scan time</div>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-2xl font-extrabold text-foreground font-heading mb-1">1.5s</div>
+            <div className="text-xs font-medium text-muted-foreground">Average Scan Time</div>
           </Card>
 
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-2">72%</div>
-            <div className="text-sm text-muted-foreground">ML accuracy rate</div>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-2xl font-extrabold text-foreground font-heading mb-1">72%</div>
+            <div className="text-xs font-medium text-muted-foreground">Lab Validation Correlation</div>
           </Card>
 
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-2">10K+</div>
-            <div className="text-sm text-muted-foreground">Samples analyzed</div>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-2xl font-extrabold text-foreground font-heading mb-1">100+</div>
+            <div className="text-xs font-medium text-muted-foreground">Verified Samples</div>
           </Card>
         </motion.div>
       )}
     </div>
   );
 }
+

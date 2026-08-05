@@ -156,84 +156,104 @@ export function History() {
   const defaultCenter: [number, number] = mapItems.length > 0 ? [mapItems[0].latitude!, mapItems[0].longitude!] : [0, 0];
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-4xl text-foreground mb-2 font-semibold">Analysis History</h1>
-        <p className="text-muted-foreground">View and manage all your water quality tests from the database</p>
+    <div className="p-8 max-w-7xl mx-auto space-y-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800/80 pb-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <Badge className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 font-semibold px-2.5 py-0.5 text-xs">
+              Database Logs
+            </Badge>
+            <span className="text-xs text-muted-foreground">• Historical records</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
+            Scan History & <span className="gradient-text-ocean">Mapping</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Review, filter, export, and map all previously recorded water quality assessments</p>
+        </div>
+
+        <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={historyItems.length === 0} className="rounded-xl border-slate-300 dark:border-slate-700 font-semibold text-xs py-2.5">
+          <Download className="w-4 h-4 mr-2 text-sky-500" />
+          Export CSV Log
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-1 font-bold">{historyItems.length}</div>
-            <div className="text-sm text-muted-foreground">Total Tests</div>
+      {/* Overview Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-3xl font-extrabold text-foreground font-heading mb-1">{historyItems.length}</div>
+            <div className="text-xs font-medium text-muted-foreground">Total Samples Logged</div>
           </Card>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-1 font-bold text-[#10B981]">
+        
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-3xl font-extrabold text-emerald-500 font-heading mb-1">
               {historyItems.filter(d => d.classification.toLowerCase().includes('clean')).length}
             </div>
-            <div className="text-sm text-muted-foreground">Clean Samples</div>
+            <div className="text-xs font-medium text-muted-foreground">Safe / Clean Samples</div>
           </Card>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }}>
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-1 font-bold text-[#F59E0B]">
+        
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-3xl font-extrabold text-amber-500 font-heading mb-1">
               {historyItems.filter(d => d.classification.toLowerCase().includes('turbid')).length}
             </div>
-            <div className="text-sm text-muted-foreground">Turbid Samples</div>
+            <div className="text-xs font-medium text-muted-foreground">Turbid / Watch Samples</div>
           </Card>
         </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }}>
-          <Card className="p-6 border-border">
-            <div className="text-3xl mb-1 font-bold">
+        
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.24 }}>
+          <Card className="glass-card p-5 rounded-2xl">
+            <div className="text-3xl font-extrabold text-sky-500 font-heading mb-1">
               {historyItems.length > 0 
                 ? (historyItems.reduce((sum, d) => sum + d.quality_score, 0) / historyItems.length).toFixed(1)
                 : "N/A"
               }
             </div>
-            <div className="text-sm text-muted-foreground">Average Score</div>
+            <div className="text-xs font-medium text-muted-foreground">Average Historical Score</div>
           </Card>
         </motion.div>
       </div>
 
-      <Tabs defaultValue="list" className="w-full">
-        <div className="flex justify-between items-center mb-4">
-            <TabsList>
-                <TabsTrigger value="list"><ListIcon className="w-4 h-4 mr-2"/> List View</TabsTrigger>
-                <TabsTrigger value="map"><MapIcon className="w-4 h-4 mr-2"/> Map View</TabsTrigger>
-            </TabsList>
+      <Tabs defaultValue="list" className="w-full space-y-6">
+        <div className="flex justify-between items-center">
+          <TabsList className="bg-slate-200/60 dark:bg-slate-900/60 backdrop-blur-md p-1 rounded-xl border border-slate-300/40 dark:border-slate-800">
+            <TabsTrigger value="list" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+              <ListIcon className="w-3.5 h-3.5 mr-1.5"/> List Grid
+            </TabsTrigger>
+            <TabsTrigger value="map" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+              <MapIcon className="w-3.5 h-3.5 mr-1.5"/> Geospatial Map
+            </TabsTrigger>
+          </TabsList>
         </div>
 
         <TabsContent value="list">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <Card className="border-border">
-              <div className="p-6 border-b border-border">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div className="relative w-full md:max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+            <Card className="glass-card rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800/80">
+              <div className="p-6 border-b border-slate-200/60 dark:border-slate-800/80">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="relative w-full sm:max-w-md">
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
                       placeholder="Search by file name or classification..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 border-border"
+                      className="pl-10 rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs"
                     />
                   </div>
                   
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 w-full sm:w-auto">
                     <select 
-                      className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      className="h-9 rounded-xl border border-slate-300/60 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/60 px-3 text-xs font-semibold text-foreground focus:outline-none"
                       value={sortBy} 
                       onChange={(e) => setSortBy(e.target.value as "date" | "score")}
                     >
-                        <option value="date">Sort by Date</option>
-                        <option value="score">Sort by Score</option>
+                      <option value="date">Sort by Date</option>
+                      <option value="score">Sort by Score</option>
                     </select>
-                    <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={historyItems.length === 0} className="h-10">
-                      <Download className="w-4 h-4 mr-2" />
-                      Export CSV
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -241,19 +261,19 @@ export function History() {
               <div className="overflow-x-auto">
                 {loading ? (
                   <div className="p-12 flex justify-center items-center">
-                    <Loader2 className="w-8 h-8 text-[#0EA5E9] animate-spin" />
+                    <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
                   </div>
                 ) : (
                   <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Analysis ID</TableHead>
-                        <TableHead>Sample Name</TableHead>
-                        <TableHead>Analyzed Time</TableHead>
-                        <TableHead>WQS Score</TableHead>
-                        <TableHead>Classification</TableHead>
-                        <TableHead>Turbidity</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                    <TableHeader className="bg-slate-100/50 dark:bg-slate-900/50">
+                      <TableRow className="border-slate-200/60 dark:border-slate-800/60">
+                        <TableHead className="text-xs font-bold font-heading uppercase">Analysis ID</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase">Sample Name</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase">Analyzed Time</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase">Score</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase">Status</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase">Turbidity</TableHead>
+                        <TableHead className="text-xs font-bold font-heading uppercase text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -262,41 +282,41 @@ export function History() {
                         return (
                           <motion.tr
                             key={item.id}
-                            initial={{ opacity: 0, x: -20 }}
+                            initial={{ opacity: 0, x: -15 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.3, delay: i * 0.05 }}
-                            className="hover:bg-accent/50 transition-colors"
+                            transition={{ duration: 0.25, delay: i * 0.03 }}
+                            className="border-slate-200/40 dark:border-slate-800/40 hover:bg-sky-500/5 transition-colors"
                           >
-                            <TableCell className="font-mono text-sm font-semibold">#{item.id}</TableCell>
-                            <TableCell className="font-medium">{item.image_name}</TableCell>
+                            <TableCell className="font-mono text-xs font-bold text-sky-500">#{item.id}</TableCell>
+                            <TableCell className="font-semibold text-xs text-foreground">{item.image_name}</TableCell>
                             <TableCell>
                               <div className="flex flex-col">
-                                <span className="text-xs font-semibold text-foreground flex items-center gap-1">
-                                  <Clock className="w-3 h-3 text-[#0EA5E9]" />
+                                <span className="text-xs font-bold text-foreground flex items-center gap-1">
+                                  <Clock className="w-3 h-3 text-sky-500" />
                                   {timeInfo.relative}
                                 </span>
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="text-[10px] text-muted-foreground">
                                   {timeInfo.full}
                                 </span>
                               </div>
                             </TableCell>
                             <TableCell>
-                              <span className={`text-lg font-bold ${getScoreColor(item.quality_score)}`}>
+                              <span className={`text-base font-extrabold font-heading ${getScoreColor(item.quality_score)}`}>
                                 {item.quality_score}
                               </span>
                             </TableCell>
                             <TableCell>{getStatusBadge(item.classification)}</TableCell>
-                            <TableCell className="font-mono text-sm">{item.turbidity} NTU</TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{item.turbidity} NTU</TableCell>
                             <TableCell className="text-right">
-                              <div className="flex justify-end gap-2">
-                                  <Link to={`/app/results/${item.id}`}>
-                                    <Button variant="ghost" size="icon" className="group">
-                                      <Eye className="w-4 h-4 group-hover:text-[#0EA5E9] transition-colors" />
-                                    </Button>
-                                  </Link>
-                                  <Button variant="ghost" size="icon" className="group" onClick={() => handleDelete(item.id)}>
-                                      <Trash2 className="w-4 h-4 text-muted-foreground group-hover:text-destructive transition-colors" />
+                              <div className="flex justify-end gap-1.5">
+                                <Link to={`/app/results/${item.id}`}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-sky-500/10 hover:text-sky-500">
+                                    <Eye className="w-4 h-4" />
                                   </Button>
+                                </Link>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-rose-500/10 hover:text-rose-500" onClick={() => handleDelete(item.id)}>
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
                               </div>
                             </TableCell>
                           </motion.tr>
@@ -308,8 +328,8 @@ export function History() {
               </div>
 
               {!loading && filteredData.length === 0 && (
-                <div className="p-12 text-center text-muted-foreground">
-                  No analysis history found. Upload a water sample to see real-time results here!
+                <div className="p-12 text-center text-xs text-muted-foreground">
+                  No analysis records match your search query.
                 </div>
               )}
             </Card>
@@ -317,44 +337,45 @@ export function History() {
         </TabsContent>
 
         <TabsContent value="map">
-            <Card className="border-border p-2">
-                <div className="h-[600px] w-full rounded-xl overflow-hidden relative">
-                    {!loading ? (
-                        mapItems.length > 0 ? (
-                            <MapContainer center={defaultCenter} zoom={13} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
-                                <TileLayer
-                                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                                />
-                                {mapItems.map(item => (
-                                    <Marker key={item.id} position={[item.latitude!, item.longitude!]}>
-                                        <Popup>
-                                            <div className="font-sans">
-                                                <h3 className="font-semibold">{item.image_name}</h3>
-                                                <p className="text-sm">Score: <strong className={getScoreColor(item.quality_score)}>{item.quality_score}</strong></p>
-                                                <p className="text-sm">Class: {item.classification}</p>
-                                                <div className="mt-2">
-                                                    <Link to={`/app/results/${item.id}`} className="text-blue-500 hover:underline text-sm">View Details</Link>
-                                                </div>
-                                            </div>
-                                        </Popup>
-                                    </Marker>
-                                ))}
-                            </MapContainer>
-                        ) : (
-                            <div className="h-full flex items-center justify-center text-muted-foreground bg-accent/20">
-                                No location data available for any past analyses. Ensure location is enabled when uploading new samples.
+          <Card className="glass-card rounded-3xl p-3 border border-slate-200/80 dark:border-slate-800/80">
+            <div className="h-[550px] w-full rounded-2xl overflow-hidden relative border border-slate-300/50 dark:border-slate-800 shadow-inner">
+              {!loading ? (
+                mapItems.length > 0 ? (
+                  <MapContainer center={defaultCenter} zoom={13} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+                    <TileLayer
+                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    {mapItems.map(item => (
+                      <Marker key={item.id} position={[item.latitude!, item.longitude!]}>
+                        <Popup>
+                          <div className="font-sans text-xs">
+                            <h3 className="font-bold text-slate-900">{item.image_name}</h3>
+                            <p className="mt-1">Score: <strong className={getScoreColor(item.quality_score)}>{item.quality_score}</strong></p>
+                            <p>Status: {item.classification}</p>
+                            <div className="mt-2">
+                              <Link to={`/app/results/${item.id}`} className="text-sky-600 font-semibold hover:underline">View Report →</Link>
                             </div>
-                        )
-                    ) : (
-                        <div className="h-full flex items-center justify-center">
-                            <Loader2 className="w-8 h-8 text-[#0EA5E9] animate-spin" />
-                        </div>
-                    )}
+                          </div>
+                        </Popup>
+                      </Marker>
+                    ))}
+                  </MapContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs text-muted-foreground bg-slate-500/5">
+                    No geolocation tags found in past analyses. Coordinates are automatically captured during mobile scans.
+                  </div>
+                )
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <Loader2 className="w-8 h-8 text-sky-500 animate-spin" />
                 </div>
-            </Card>
+              )}
+            </div>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>
   );
 }
+

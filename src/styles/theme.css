@@ -2,73 +2,75 @@
 
 :root {
   --font-size: 16px;
-  /* AquaVision Brand Colors */
+  /* AquaVision Brand Colors — Light Theme (High Contrast) */
   --background: #F8FAFC;
   --foreground: #0F172A;
-  --card: #ffffff;
+  --card: #FFFFFF;
   --card-foreground: #0F172A;
-  --popover: #ffffff;
+  --popover: #FFFFFF;
   --popover-foreground: #0F172A;
-  --primary: #0EA5E9;
-  --primary-foreground: #ffffff;
+  --primary: #0284C7;
+  --primary-foreground: #FFFFFF;
   --secondary: #F1F5F9;
   --secondary-foreground: #0F172A;
   --muted: #F1F5F9;
-  --muted-foreground: #64748B;
-  --accent: #F1F5F9;
-  --accent-foreground: #0F172A;
-  --success: #10B981;
-  --success-foreground: #ffffff;
-  --warning: #F59E0B;
-  --warning-foreground: #ffffff;
-  --destructive: #EF4444;
-  --destructive-foreground: #ffffff;
-  --border: rgba(0, 0, 0, 0.1);
-  --input: transparent;
-  --input-background: #F1F5F9;
-  --switch-background: #CBD5E1;
+  --muted-foreground: #334155;
+  --accent: #E0F2FE;
+  --accent-foreground: #0369A1;
+  --success: #059669;
+  --success-foreground: #FFFFFF;
+  --warning: #D97706;
+  --warning-foreground: #FFFFFF;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+  --border: #CBD5E1;
+  --input: #E2E8F0;
+  --input-background: #FFFFFF;
+  --switch-background: #94A3B8;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
-  --ring: #0EA5E9;
-  --chart-1: #0EA5E9;
-  --chart-2: #10B981;
-  --chart-3: #F59E0B;
-  --chart-4: #8B5CF6;
-  --chart-5: #EC4899;
+  --ring: #0284C7;
+  --chart-1: #0284C7;
+  --chart-2: #059669;
+  --chart-3: #D97706;
+  --chart-4: #7C3AED;
+  --chart-5: #DB2777;
   --radius: 0.75rem;
-  --sidebar: #0F172A;
-  --sidebar-foreground: #F8FAFC;
-  --sidebar-primary: #0EA5E9;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1E293B;
-  --sidebar-accent-foreground: #F8FAFC;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #0EA5E9;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #0F172A;
+  --sidebar-primary: #0284C7;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F1F5F9;
+  --sidebar-accent-foreground: #0F172A;
+  --sidebar-border: #E2E8F0;
+  --sidebar-ring: #0284C7;
 }
 
 .dark {
   --background: #020617;
-  --foreground: #E2E8F0;
+  --foreground: #F8FAFC;
   --card: #0F172A;
-  --card-foreground: #E2E8F0;
+  --card-foreground: #F8FAFC;
   --popover: #0F172A;
-  --popover-foreground: #E2E8F0;
+  --popover-foreground: #F8FAFC;
   --primary: #0EA5E9;
-  --primary-foreground: #ffffff;
+  --primary-foreground: #FFFFFF;
   --secondary: #1E293B;
-  --secondary-foreground: #E2E8F0;
+  --secondary-foreground: #F8FAFC;
   --muted: #1E293B;
   --muted-foreground: #94A3B8;
   --accent: #1E293B;
-  --accent-foreground: #E2E8F0;
+  --accent-foreground: #F8FAFC;
   --success: #10B981;
-  --success-foreground: #ffffff;
+  --success-foreground: #FFFFFF;
   --warning: #F59E0B;
-  --warning-foreground: #ffffff;
+  --warning-foreground: #FFFFFF;
   --destructive: #EF4444;
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #FFFFFF;
   --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.08);
+  --input-background: #0F172A;
+  --switch-background: #334155;
   --ring: #0EA5E9;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
@@ -77,13 +79,13 @@
   --chart-3: #F59E0B;
   --chart-4: #8B5CF6;
   --chart-5: #EC4899;
-  --sidebar: #0F172A;
-  --sidebar-foreground: #E2E8F0;
+  --sidebar: #0A0F1E;
+  --sidebar-foreground: #F8FAFC;
   --sidebar-primary: #0EA5E9;
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #1E293B;
-  --sidebar-accent-foreground: #E2E8F0;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-accent-foreground: #F8FAFC;
+  --sidebar-border: rgba(255, 255, 255, 0.07);
   --sidebar-ring: #0EA5E9;
 }
 
@@ -138,13 +140,8 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground transition-colors duration-300;
   }
-
-  /**
-  * Default typography styles for HTML elements (h1-h4, p, label, button, input).
-  * These are in @layer base, so Tailwind utility classes (like text-sm, text-lg) automatically override them.
-  */
 
   html {
     font-size: var(--font-size);
@@ -191,4 +188,100 @@
     font-weight: var(--font-weight-normal);
     line-height: 1.5;
   }
+}
+
+/* Custom Oceanic Glassmorphism & Contrast Styles */
+@layer utilities {
+  .glass-card {
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 30px -10px rgba(14, 165, 233, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    color: var(--card-foreground);
+  }
+
+  .dark-glass-card {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 20px -5px rgba(14, 165, 233, 0.15);
+    color: #F8FAFC;
+  }
+
+  .glass-panel {
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    color: var(--card-foreground);
+  }
+
+  .ocean-gradient-bg {
+    background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.12) 0%, rgba(16, 185, 129, 0.04) 40%, transparent 75%);
+  }
+
+  .dark .ocean-gradient-bg {
+    background: radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.18) 0%, rgba(6, 182, 212, 0.08) 40%, transparent 75%);
+  }
+
+  .gradient-text-ocean {
+    background: linear-gradient(135deg, #0284C7 0%, #0891B2 50%, #059669 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .dark .gradient-text-ocean {
+    background: linear-gradient(135deg, #38BDF8 0%, #22D3EE 50%, #34D399 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .shimmer-btn {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);
+    color: #FFFFFF !important;
+    transition: all 0.3s ease;
+  }
+
+  .dark .shimmer-btn {
+    background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%);
+  }
+
+  .shimmer-btn::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(60deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%);
+    transform: rotate(30deg) translateY(-100%);
+    transition: transform 0.8s ease-in-out;
+  }
+
+  .shimmer-btn:hover::after {
+    transform: rotate(30deg) translateY(100%);
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(2, 132, 199, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(2, 132, 199, 0.5);
 }

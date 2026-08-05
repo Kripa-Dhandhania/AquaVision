@@ -31,83 +31,89 @@ export function Signup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F8FAFC] via-white to-[#F1F5F9] flex items-center justify-center p-6">
+    <div className="min-h-screen bg-[#020617] text-slate-100 flex items-center justify-center p-6 relative overflow-hidden">
+      {/* Background oceanic ambient glow blobs */}
+      <div className="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-sky-500/15 rounded-full blur-3xl" />
+      <div className="pointer-events-none absolute bottom-10 right-10 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
+
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
+        transition={{ duration: 0.4 }}
+        className="w-full max-w-md relative z-10"
       >
-        <Link to="/" className="flex items-center justify-center gap-3 mb-8 group">
-          <div className="relative">
-            <Droplets className="w-10 h-10 text-[#0EA5E9]" />
-            <div className="absolute inset-0 bg-[#0EA5E9] blur-lg opacity-50 group-hover:opacity-75 transition-opacity"></div>
+        <Link to="/" className="flex items-center justify-center gap-3.5 mb-8 group">
+          <div className="relative flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 shadow-xl shadow-sky-500/30 group-hover:scale-105 transition-transform duration-300">
+            <Droplets className="w-6 h-6 text-white" strokeWidth={2.5} />
+            <div className="absolute inset-0 bg-sky-400 blur-lg opacity-40 group-hover:opacity-75 transition-opacity" />
           </div>
-          <span className="text-2xl tracking-tight text-slate-900 font-bold">AquaVision</span>
+          <span className="text-2xl font-bold tracking-tight text-white font-heading">
+            Aqua<span className="text-sky-400">Vision</span>
+          </span>
         </Link>
 
-        <Card className="p-8 border-slate-200 shadow-xl">
-          <div className="mb-8">
-            <h1 className="text-3xl text-slate-900 mb-2 font-semibold">Create your account</h1>
-            <p className="text-slate-600">Start analyzing water quality with ML</p>
+        <Card className="dark-glass-card p-8 rounded-3xl border border-slate-700/80 shadow-2xl bg-slate-900/90 backdrop-blur-xl">
+          <div className="mb-6 text-center">
+            <h1 className="text-2xl font-bold text-white font-heading mb-1 tracking-tight">Create Account</h1>
+            <p className="text-xs text-slate-300">Get started with AI-driven water purity diagnostics</p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name *</Label>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="name" className="text-xs font-semibold text-slate-200">Full Name *</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="John Doe"
-                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.name ? 'border-destructive' : ''}`}
+                placeholder="Jane Doe"
+                className={`rounded-xl bg-slate-950/80 border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 ${errors.name ? 'border-rose-500' : ''}`}
                 {...register("name", { required: "Full name is required" })}
               />
-              {errors.name && <p className="text-xs text-destructive">{errors.name.message as string}</p>}
+              {errors.name && <p className="text-xs text-rose-400 mt-1">{errors.name.message as string}</p>}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email Address *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="email" className="text-xs font-semibold text-slate-200">Email Address *</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
-                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.email ? 'border-destructive' : ''}`}
+                placeholder="analyst@aquavision.io"
+                className={`rounded-xl bg-slate-950/80 border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 ${errors.email ? 'border-rose-500' : ''}`}
                 {...register("email", { required: "Email is required", pattern: { value: /^\S+@\S+$/i, message: "Invalid email" } })}
               />
-              {errors.email && <p className="text-xs text-destructive">{errors.email.message as string}</p>}
+              {errors.email && <p className="text-xs text-rose-400 mt-1">{errors.email.message as string}</p>}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="phone">Phone Number (Optional)</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone" className="text-xs font-semibold text-slate-200">Phone Number (Optional)</Label>
               <Input
                 id="phone"
                 type="tel"
                 placeholder="+1 (555) 000-0000"
-                className="border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9]"
+                className="rounded-xl bg-slate-950/80 border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:ring-1 focus:ring-sky-400"
                 {...register("phone")}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password *</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="password" className="text-xs font-semibold text-slate-200">Password *</Label>
               <Input
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                className={`border-slate-300 focus:border-[#0EA5E9] focus:ring-[#0EA5E9] ${errors.password ? 'border-destructive' : ''}`}
+                className={`rounded-xl bg-slate-950/80 border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:ring-1 focus:ring-sky-400 ${errors.password ? 'border-rose-500' : ''}`}
                 {...register("password", { required: "Password is required", minLength: { value: 6, message: "Password must be at least 6 characters" } })}
               />
               {errors.password ? (
-                <p className="text-xs text-destructive">{errors.password.message as string}</p>
+                <p className="text-xs text-rose-400 mt-1">{errors.password.message as string}</p>
               ) : (
-                <p className="text-xs text-slate-500">Must be at least 6 characters</p>
+                <p className="text-[11px] text-slate-400">Must be at least 6 characters</p>
               )}
             </div>
 
             <Button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all font-medium py-2.5"
+              className="w-full shimmer-btn text-white font-bold rounded-xl text-xs py-3 shadow-lg shadow-sky-500/30 mt-2"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -115,23 +121,20 @@ export function Signup() {
                   Creating Account...
                 </span>
               ) : (
-                "Create Account"
+                "Create Analyst Account"
               )}
             </Button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-slate-600">
+          <div className="mt-6 text-center text-xs text-slate-300">
             Already have an account?{" "}
-            <Link to="/login" className="text-[#0EA5E9] hover:underline font-medium">
+            <Link to="/login" className="text-sky-400 font-semibold hover:underline">
               Sign in
             </Link>
           </div>
         </Card>
-
-        <p className="text-center text-sm text-slate-500 mt-6">
-          By creating an account, you agree to our Terms of Service and Privacy Policy
-        </p>
       </motion.div>
     </div>
   );
 }
+

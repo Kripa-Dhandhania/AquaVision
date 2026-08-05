@@ -44,7 +44,6 @@ export function Dashboard() {
     : "0.0";
   const alertsFound = history.filter(h => h.classification.includes("Polluted") || h.quality_score < 60).length;
 
-  // Process chart data dynamically
   let chartData = [];
   if (totalAnalyses > 0) {
     const grouped = history.reduce((acc, curr) => {
@@ -59,110 +58,149 @@ export function Dashboard() {
       date,
       score: Math.round(grouped[date].sum / grouped[date].count)
     }));
-    // Reverse again for chronological order
     chartData.reverse();
   } else {
-    chartData = mockChartData; // Fallback to mock
+    chartData = mockChartData;
   }
 
   const recentAnalyses = history.slice(0, 3);
   const showMockRecent = totalAnalyses === 0;
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
+    <div className="p-8 max-w-7xl mx-auto space-y-8">
       {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800/80 pb-6">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight text-foreground mb-2">Dashboard</h1>
-          <p className="text-muted-foreground">Monitor your water quality insights and trends</p>
+          <div className="flex items-center gap-2 mb-1">
+            <Badge className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 font-semibold px-2.5 py-0.5 text-xs">
+              Live Monitoring
+            </Badge>
+            <span className="text-xs text-muted-foreground">• Updated just now</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
+            Water Intelligence <span className="gradient-text-ocean">Dashboard</span>
+          </h1>
+          <p className="text-muted-foreground text-sm mt-1">Real-time analytical metrics, compliance alerts, and sensory trends</p>
         </div>
+
+        <Link to="/app/analysis">
+          <Button size="lg" className="shimmer-btn text-white font-semibold shadow-lg shadow-sky-500/20 rounded-xl px-5 py-2.5 flex items-center gap-2">
+            <FlaskConical className="w-4 h-4" />
+            New Water Scan
+          </Button>
+        </Link>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-          <Card className="p-6 border-border hover:shadow-lg transition-all duration-300">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center shadow-lg shadow-[#0EA5E9]/20">
-                <FlaskConical className="w-6 h-6 text-white" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+          <Card className="glass-card p-5 rounded-2xl hover:scale-[1.02] transition-transform duration-300 relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-sky-500/10 rounded-full blur-2xl group-hover:bg-sky-500/20 transition-all" />
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-md shadow-sky-500/20 text-white">
+                <FlaskConical className="w-5 h-5" />
               </div>
+              <Badge className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-none text-[11px]">
+                Total Scans
+              </Badge>
             </div>
-            <div className="text-3xl font-bold mb-1">{totalAnalyses > 0 ? totalAnalyses : '0'}</div>
-            <div className="text-sm font-medium text-muted-foreground">Total Analyses</div>
+            <div className="text-3xl font-extrabold text-foreground font-heading tracking-tight">
+              {totalAnalyses > 0 ? totalAnalyses : '0'}
+            </div>
+            <div className="text-xs font-medium text-muted-foreground mt-1">Processed samples</div>
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.1 }}>
-          <Card className="p-6 border-border hover:shadow-lg transition-all duration-300">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#10B981] to-[#059669] flex items-center justify-center shadow-lg shadow-[#10B981]/20">
-                <TrendingUp className="w-6 h-6 text-white" />
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>
+          <Card className="glass-card p-5 rounded-2xl hover:scale-[1.02] transition-transform duration-300 relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all" />
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20 text-white">
+                <TrendingUp className="w-5 h-5" />
               </div>
+              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-none text-[11px] font-semibold">
+                Purity
+              </Badge>
             </div>
-            <div className="text-3xl font-bold mb-1">{totalAnalyses > 0 ? avgScore : '--'}</div>
-            <div className="text-sm font-medium text-muted-foreground">Avg. Purity Score</div>
+            <div className="text-3xl font-extrabold text-foreground font-heading tracking-tight">
+              {totalAnalyses > 0 ? avgScore : '--'}
+            </div>
+            <div className="text-xs font-medium text-muted-foreground mt-1">Average quality score</div>
           </Card>
         </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }}>
-          <Card className="p-6 border-border hover:shadow-lg transition-all duration-300">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] flex items-center justify-center shadow-lg shadow-[#F59E0B]/20">
-                <AlertTriangle className="w-6 h-6 text-white" />
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}>
+          <Card className="glass-card p-5 rounded-2xl hover:scale-[1.02] transition-transform duration-300 relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all" />
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-md shadow-amber-500/20 text-white">
+                <AlertTriangle className="w-5 h-5" />
               </div>
+              <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-none text-[11px] font-semibold">
+                Anomalies
+              </Badge>
             </div>
-            <div className="text-3xl font-bold mb-1">{alertsFound}</div>
-            <div className="text-sm font-medium text-muted-foreground">Alerts Found</div>
+            <div className="text-3xl font-extrabold text-foreground font-heading tracking-tight">
+              {alertsFound}
+            </div>
+            <div className="text-xs font-medium text-muted-foreground mt-1">Flagged water samples</div>
           </Card>
         </motion.div>
 
-        {/* New WHO Widget */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }}>
-          <Card className="p-6 border-indigo-500/20 hover:border-indigo-500/40 hover:shadow-lg transition-all duration-300 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-900/10">
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <ShieldCheck className="w-6 h-6 text-white" />
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.24 }}>
+          <Card className="glass-card p-5 rounded-2xl hover:scale-[1.02] transition-transform duration-300 relative overflow-hidden group border-indigo-500/20">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all" />
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-md shadow-indigo-500/20 text-white">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-              <Badge className="bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border-none font-semibold">WHO Std.</Badge>
+              <Badge className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-none text-[11px] font-semibold">
+                WHO Standard
+              </Badge>
             </div>
-            <div className="text-xl font-bold mb-1 text-foreground">
+            <div className="text-xl font-extrabold text-foreground font-heading tracking-tight">
               {Number(avgScore) >= 85 ? 'Compliant' : (totalAnalyses === 0 ? 'No Data' : 'Review Needed')}
             </div>
-            <div className="text-xs font-medium text-muted-foreground leading-relaxed mt-2">
-              Based on World Health Organization Guidelines for Drinking-Water
-            </div>
+            <div className="text-xs font-medium text-muted-foreground mt-1">Global drinking safety</div>
           </Card>
         </motion.div>
       </div>
 
+      {/* Main Charts & Activity Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }} className="lg:col-span-2">
-          <Card className="p-6 border-border h-full flex flex-col hover:shadow-md transition-shadow">
-            <div className="mb-6">
-              <h2 className="text-xl font-semibold text-foreground mb-1">Water Quality Trend</h2>
-              <p className="text-sm text-muted-foreground">Local water quality scores over time</p>
+        {/* Trend Chart */}
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.2 }} className="lg:col-span-2">
+          <Card className="glass-card p-6 rounded-2xl h-full flex flex-col">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h2 className="text-lg font-bold text-foreground font-heading">Water Quality Index Trend</h2>
+                <p className="text-xs text-muted-foreground">Historical purity progression across recent measurements</p>
+              </div>
+              <Badge variant="outline" className="text-xs text-sky-500 border-sky-500/30">
+                14-Day View
+              </Badge>
             </div>
             
-            <div className="flex-1 min-h-[350px] w-full">
+            <div className="flex-1 min-h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0EA5E9" stopOpacity={0.4}/>
+                      <stop offset="5%" stopColor="#0EA5E9" stopOpacity={0.45}/>
                       <stop offset="95%" stopColor="#0EA5E9" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" vertical={false} />
-                  <XAxis dataKey="date" stroke="#64748B" style={{ fontSize: '12px', fontWeight: 500 }} tickLine={false} axisLine={false} dy={10} />
-                  <YAxis stroke="#64748B" style={{ fontSize: '12px', fontWeight: 500 }} tickLine={false} axisLine={false} domain={[0, 100]} />
+                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(148, 163, 184, 0.15)" vertical={false} />
+                  <XAxis dataKey="date" stroke="#94A3B8" style={{ fontSize: '11px', fontWeight: 500 }} tickLine={false} axisLine={false} dy={8} />
+                  <YAxis stroke="#94A3B8" style={{ fontSize: '11px', fontWeight: 500 }} tickLine={false} axisLine={false} domain={[0, 100]} />
                   <Tooltip 
                     contentStyle={{ 
-                      backgroundColor: 'hsl(var(--background))',
-                      borderColor: 'hsl(var(--border))',
+                      backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                      borderColor: 'rgba(255, 255, 255, 0.1)',
                       borderRadius: '12px',
-                      boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                      color: 'hsl(var(--foreground))',
+                      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+                      color: '#F8FAFC',
+                      fontSize: '12px',
                       fontWeight: 600
                     }}
                   />
@@ -173,27 +211,23 @@ export function Dashboard() {
           </Card>
         </motion.div>
 
-        {/* Recent Analyses Sidebar */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }} className="flex flex-col gap-6">
-          <Card className="p-6 border-border flex-1 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-xl font-semibold text-foreground">Recent Tests</h2>
-              </div>
+        {/* Recent Activity */}
+        <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.3 }} className="flex flex-col gap-6">
+          <Card className="glass-card p-6 rounded-2xl flex-1">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg font-bold text-foreground font-heading">Recent Scans</h2>
               <Link to="/app/history">
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground hover:bg-accent/50 -mr-2">
-                  View All <ArrowRight className="w-4 h-4 ml-1" />
+                <Button variant="ghost" size="sm" className="text-xs text-sky-500 hover:text-sky-400 hover:bg-sky-500/10 px-2 py-1 h-auto rounded-lg">
+                  View All <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </Link>
             </div>
 
             <div className="space-y-3">
               {showMockRecent ? (
-                <div className="text-center py-10 text-muted-foreground text-sm border-2 border-dashed rounded-xl bg-accent/20">
-                  <div className="flex justify-center mb-3 opacity-50">
-                    <FlaskConical className="w-8 h-8" />
-                  </div>
-                  No analyses yet.<br/>Upload a sample to see history.
+                <div className="text-center py-10 text-muted-foreground text-xs border border-dashed border-slate-300 dark:border-slate-800 rounded-xl bg-slate-500/5">
+                  <FlaskConical className="w-8 h-8 mx-auto mb-2 text-sky-500/50" />
+                  No analyses recorded yet.<br/>Perform your first scan to populate real-time history.
                 </div>
               ) : (
                 recentAnalyses.map((analysis, i) => {
@@ -202,21 +236,21 @@ export function Dashboard() {
                   return (
                     <motion.div
                       key={analysis.id}
-                      initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: 0.5 + i * 0.1 }}
-                      className="flex items-center gap-4 p-3 rounded-xl border border-transparent hover:border-border hover:bg-accent/40 transition-all cursor-pointer group"
+                      initial={{ opacity: 0, x: -15 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, delay: 0.1 * i }}
+                      className="flex items-center gap-3.5 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/60 bg-white/40 dark:bg-slate-900/40 hover:border-sky-500/40 transition-all cursor-pointer group shadow-sm"
                     >
-                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${isClean ? 'bg-[#10B981]/10' : isPolluted ? 'bg-destructive/10' : 'bg-[#F59E0B]/10'}`}>
-                        {isClean ? <CheckCircle2 className="w-6 h-6 text-[#10B981]" /> : <AlertTriangle className={`w-6 h-6 ${isPolluted ? 'text-destructive' : 'text-[#F59E0B]'}`} />}
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${isClean ? 'bg-emerald-500/10 text-emerald-500' : isPolluted ? 'bg-rose-500/10 text-rose-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                        {isClean ? <CheckCircle2 className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
                       </div>
                       
                       <div className="flex-1 overflow-hidden">
-                        <div className="text-sm font-semibold text-foreground truncate">{analysis.image_name}</div>
-                        <div className="text-xs font-medium text-muted-foreground mt-0.5">{format(new Date(analysis.analysed_at), 'MMM d, h:mm a')}</div>
+                        <div className="text-xs font-bold text-foreground truncate">{analysis.image_name}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5">{format(new Date(analysis.analysed_at), 'MMM d, h:mm a')}</div>
                       </div>
 
                       <div className="text-right">
-                        <div className="text-base font-bold text-foreground">{analysis.quality_score}</div>
-                        <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Score</div>
+                        <div className="text-sm font-extrabold text-foreground font-heading">{analysis.quality_score}</div>
+                        <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Score</div>
                       </div>
                     </motion.div>
                   )
@@ -225,16 +259,15 @@ export function Dashboard() {
             </div>
           </Card>
           
-          <Card className="bg-[#0F172A] border-none p-6 text-center relative overflow-hidden shrink-0 shadow-xl shadow-blue-900/10">
-            <div className="absolute inset-0 bg-gradient-to-br from-[#0EA5E9]/20 via-transparent to-[#10B981]/10"></div>
-            <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#0EA5E9]/20 rounded-full blur-3xl"></div>
-            <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-[#10B981]/20 rounded-full blur-3xl"></div>
-            <div className="relative z-10 py-2">
-              <h3 className="text-xl font-semibold text-white mb-4">Analyze New Sample</h3>
+          <Card className="bg-gradient-to-br from-slate-900 via-slate-950 to-sky-950 border border-sky-500/20 p-6 rounded-2xl text-center relative overflow-hidden shadow-xl text-white">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/20 rounded-full blur-2xl pointer-events-none" />
+            <div className="relative z-10 py-1">
+              <h3 className="text-lg font-bold text-white mb-2 font-heading">AI Water Quality Scanner</h3>
+              <p className="text-xs text-slate-300 mb-4 max-w-xs mx-auto">Upload sample photographs for instant turbidity & chemical purity scoring.</p>
               <Link to="/app/analysis">
-                <Button size="lg" className="w-full bg-[#0EA5E9] hover:bg-[#0284C7] text-white shadow-lg shadow-[#0EA5E9]/25 transition-all hover:scale-[1.02]">
-                  Start Analysis
-                  <FlaskConical className="w-5 h-5 ml-2" />
+                <Button size="sm" className="w-full shimmer-btn text-white font-semibold rounded-xl py-2.5 flex items-center justify-center gap-2">
+                  Start Live Analysis
+                  <FlaskConical className="w-4 h-4" />
                 </Button>
               </Link>
             </div>
@@ -244,3 +277,4 @@ export function Dashboard() {
     </div>
   );
 }
+

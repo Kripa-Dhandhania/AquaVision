@@ -217,32 +217,41 @@ export function ResultsPage() {
   const { features, prediction, image_url, analysed_at, analysis_id } = data;
 
   return (
-    <div className="p-8" ref={reportRef}>
+    <div className="p-8 max-w-7xl mx-auto space-y-8" ref={reportRef}>
       {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200/60 dark:border-slate-800/80 pb-6">
         <div>
-          <h1 className="text-3xl mb-2 tracking-tight font-semibold" style={{ letterSpacing: "-0.02em" }}>
-            Analysis Results #{analysis_id}
+          <div className="flex items-center gap-2 mb-1">
+            <Badge className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 font-semibold px-2.5 py-0.5 text-xs">
+              Report Summary
+            </Badge>
+            <span className="text-xs text-muted-foreground">• ID: #{analysis_id}</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
+            Water Purity <span className="gradient-text-ocean">Diagnosis</span>
           </h1>
-          <p className="text-muted-foreground">
-            Analyzed on {analysed_at ? new Date(analysed_at).toLocaleString() : new Date().toLocaleString()}
+          <p className="text-muted-foreground text-sm mt-1">
+            Scanned on {analysed_at ? new Date(analysed_at).toLocaleString() : new Date().toLocaleString()}
           </p>
         </div>
-        <div className="flex gap-3">
+
+        <div className="flex items-center gap-3">
           <Button
             variant="outline"
             onClick={handleDownloadPdf}
             disabled={generatingPdf}
+            className="rounded-xl border-slate-300 dark:border-slate-700 font-semibold text-xs py-2.5"
           >
             {generatingPdf ? (
-              <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Generating...</>
+              <><Loader2 className="w-4 h-4 mr-2 animate-spin text-sky-500" />Generating Report...</>
             ) : (
-              <><Download className="w-4 h-4 mr-2" />Download PDF</>
+              <><Download className="w-4 h-4 mr-2 text-sky-500" />Export PDF</>
             )}
           </Button>
           <Link to="/app/analysis">
-            <Button className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7]">
-              <FlaskConical className="w-4 h-4 mr-2" />New Analysis
+            <Button className="shimmer-btn text-white font-semibold rounded-xl text-xs py-2.5 flex items-center gap-2 shadow-lg shadow-sky-500/20">
+              <FlaskConical className="w-4 h-4" />
+              New Scan
             </Button>
           </Link>
         </div>
@@ -250,145 +259,159 @@ export function ResultsPage() {
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Score Card */}
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle className="text-center">Water Quality Score</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col items-center">
-              <div className="relative w-48 h-48 mb-6">
-                <svg className="w-full h-full transform -rotate-90">
-                  <circle cx="96" cy="96" r="80" stroke="currentColor" strokeWidth="12" fill="none" className="text-muted/20" />
-                  <motion.circle
-                    cx="96" cy="96" r="80"
-                    stroke={getScoreColor(score)}
-                    strokeWidth="12" fill="none" strokeLinecap="round"
-                    strokeDasharray={`${2 * Math.PI * 80}`}
-                    initial={{ strokeDashoffset: 2 * Math.PI * 80 }}
-                    animate={{ strokeDashoffset: 2 * Math.PI * 80 * (1 - score / 100) }}
-                    transition={{ duration: 1.5, ease: "easeOut" }}
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <motion.div
-                    className="text-5xl mb-1 font-bold"
-                    style={{ color: getScoreColor(score) }}
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5, delay: 0.5 }}
-                  >
-                    {score}
-                  </motion.div>
-                  <div className="text-sm text-muted-foreground">out of 100</div>
-                </div>
-              </div>
+        <Card className="glass-card p-6 rounded-3xl lg:col-span-1 flex flex-col items-center text-center relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+          
+          <h2 className="text-sm font-bold text-foreground font-heading tracking-wide uppercase mb-6">
+            Overall Purity Index
+          </h2>
 
-              <Badge className="mb-4 px-4 py-1 text-sm font-semibold" style={{ backgroundColor: `${getScoreColor(score)}20`, color: getScoreColor(score), border: 0 }}>
-                {prediction.classification} · {getScoreLabel(score)}
-              </Badge>
-              <p className="text-center text-sm text-muted-foreground">
-                Confidence: <strong className="text-foreground">{prediction.confidence}%</strong>
-              </p>
-              <div className="w-full mt-4 p-3 rounded-lg bg-accent text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Estimated TDS:</span>
-                  <span className="font-semibold">{prediction.tds_min}–{prediction.tds_max} mg/L</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Category:</span>
-                  <span className="font-semibold">{prediction.tds_category}</span>
-                </div>
-              </div>
+          <div className="relative w-52 h-52 mb-6">
+            <svg className="w-full h-full transform -rotate-90">
+              <circle cx="104" cy="104" r="88" stroke="currentColor" strokeWidth="14" fill="none" className="text-slate-200/50 dark:text-slate-800/80" />
+              <motion.circle
+                cx="104" cy="104" r="88"
+                stroke={getScoreColor(score)}
+                strokeWidth="14" fill="none" strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 88}`}
+                initial={{ strokeDashoffset: 2 * Math.PI * 88 }}
+                animate={{ strokeDashoffset: 2 * Math.PI * 88 * (1 - score / 100) }}
+                transition={{ duration: 1.5, ease: "easeOut" }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <motion.div
+                className="text-6xl font-extrabold font-heading tracking-tight"
+                style={{ color: getScoreColor(score) }}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.4 }}
+              >
+                {score}
+              </motion.div>
+              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mt-1">/ 100</div>
             </div>
-          </CardContent>
+          </div>
+
+          <Badge className="mb-4 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm" style={{ backgroundColor: `${getScoreColor(score)}18`, color: getScoreColor(score), border: `1px solid ${getScoreColor(score)}30` }}>
+            {prediction.classification} • {getScoreLabel(score)}
+          </Badge>
+
+          <p className="text-xs text-muted-foreground font-medium mb-6">
+            Model Confidence Rating: <strong className="text-foreground">{prediction.confidence}%</strong>
+          </p>
+
+          <div className="w-full p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800/80 text-xs space-y-2 text-left">
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-medium">Estimated TDS:</span>
+              <span className="font-bold text-foreground font-mono">{prediction.tds_min}–{prediction.tds_max} mg/L</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-medium">Category:</span>
+              <span className="font-bold text-foreground">{prediction.tds_category}</span>
+            </div>
+          </div>
         </Card>
 
         {/* Details Grid */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Metrics */}
-          <div className="grid md:grid-cols-3 gap-4">
+          {/* Parameter Metrics */}
+          <div className="grid sm:grid-cols-3 gap-4">
             {[
-              { label: "Turbidity (NTU)", value: features.turbidity, badge: features.turbidity < 1.0 ? "Clear" : features.turbidity < 5.0 ? "Slight" : "High", color: "#10B981" },
-              { label: "Suspended Solids", value: `${features.suspended_solids} mg/L`, badge: `${features.particle_count} particles`, color: "#10B981" },
-              { label: "Color Variance", value: `${features.color_variance} TCU`, badge: features.color_variance <= 5 ? "Minimal" : "Moderate", color: "#0EA5E9" },
+              { label: "Turbidity", value: `${features.turbidity} NTU`, badge: features.turbidity < 1.0 ? "Optimum" : features.turbidity < 5.0 ? "Moderate" : "Elevated", color: features.turbidity < 1.0 ? "#10B981" : "#F59E0B" },
+              { label: "Suspended Solids", value: `${features.suspended_solids} mg/L`, badge: `${features.particle_count} particles`, color: "#0EA5E9" },
+              { label: "Color Variance", value: `${features.color_variance} TCU`, badge: features.color_variance <= 5 ? "Minimal" : "Noticeable", color: "#10B981" },
             ].map((m) => (
-              <Card key={m.label} className="border border-border">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">{m.label}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl mb-1 font-semibold">{m.value}</div>
-                  <Badge variant="secondary" style={{ backgroundColor: `${m.color}15`, color: m.color, border: 0 }}>{m.badge}</Badge>
-                </CardContent>
+              <Card key={m.label} className="glass-card p-5 rounded-2xl">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{m.label}</div>
+                <div className="text-2xl font-extrabold text-foreground font-heading mb-2">{m.value}</div>
+                <Badge variant="secondary" className="text-[11px] font-semibold" style={{ backgroundColor: `${m.color}15`, color: m.color, border: 0 }}>
+                  {m.badge}
+                </Badge>
               </Card>
             ))}
           </div>
 
-          {/* Image Comparison */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Visual Analysis</CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">Drag the slider to compare original vs. CV overlay</p>
-            </CardHeader>
-            <CardContent>
-              <div className="relative aspect-video rounded-xl overflow-hidden border border-border select-none">
-                <div className="absolute inset-0 flex">
-                  <div className="relative overflow-hidden" style={{ width: `${sliderPosition}%` }}>
-                    <img src={image_url} alt="Original" className="w-full h-full object-cover absolute inset-0" style={{ width: `${100 / (sliderPosition / 100)}%` }} />
-                    <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-xs text-white">Uploaded Sample</div>
-                  </div>
-                  <div className="flex-1 relative overflow-hidden">
-                    <img src={image_url} alt="AI Analysis" className="w-full h-full object-cover brightness-90 contrast-110" />
-                    <div className="absolute top-1/4 left-1/3 w-8 h-8 border-2 border-[#0EA5E9] rounded-full animate-pulse" />
-                    <div className="absolute top-1/2 right-1/4 w-6 h-6 border-2 border-[#10B981] rounded-full animate-pulse" style={{ animationDelay: "0.3s" }} />
-                    <div className="absolute bottom-2 right-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded text-xs text-white">CV Overlay</div>
+          {/* Visual Analysis Slider */}
+          <Card className="glass-card p-6 rounded-3xl">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-foreground font-heading">Computer Vision Visual Overlay</h3>
+                <p className="text-xs text-muted-foreground">Drag boundary slider to inspect neural network detection masks</p>
+              </div>
+              <Badge variant="outline" className="text-xs text-sky-500 border-sky-500/30">
+                Interactive Split
+              </Badge>
+            </div>
+
+            <div className="relative aspect-video rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-800 select-none shadow-inner">
+              <div className="absolute inset-0 flex">
+                <div className="relative overflow-hidden" style={{ width: `${sliderPosition}%` }}>
+                  <img src={image_url} alt="Original" className="w-full h-full object-cover absolute inset-0" style={{ width: `${100 / (sliderPosition / 100)}%` }} />
+                  <div className="absolute bottom-3 left-3 px-2.5 py-1 bg-slate-950/80 backdrop-blur-md rounded-lg text-[11px] font-semibold text-white border border-white/10">
+                    Raw Photograph
                   </div>
                 </div>
-                <div
-                  className="absolute inset-y-0 w-1 bg-white shadow-lg cursor-ew-resize z-10"
-                  style={{ left: `${sliderPosition}%` }}
-                  onMouseDown={(e) => {
-                    const onMove = (ev: MouseEvent) => {
-                      const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-                      if (rect) setSliderPosition(Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100)));
-                    };
-                    const onUp = () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onUp); };
-                    document.addEventListener("mousemove", onMove);
-                    document.addEventListener("mouseup", onUp);
-                  }}
-                >
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center">
-                    <div className="flex gap-0.5">
-                      <div className="w-0.5 h-4 bg-muted-foreground rounded" />
-                      <div className="w-0.5 h-4 bg-muted-foreground rounded" />
-                    </div>
+                <div className="flex-1 relative overflow-hidden bg-slate-950">
+                  <img src={image_url} alt="AI Analysis" className="w-full h-full object-cover brightness-90 contrast-120" />
+                  <div className="absolute top-1/4 left-1/3 w-9 h-9 border-2 border-sky-400 rounded-full animate-ping opacity-75" />
+                  <div className="absolute top-1/2 right-1/4 w-7 h-7 border-2 border-emerald-400 rounded-full animate-ping opacity-75" style={{ animationDelay: "0.4s" }} />
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 bg-slate-950/80 backdrop-blur-md rounded-lg text-[11px] font-semibold text-sky-400 border border-sky-500/30">
+                    CV Feature Mask
                   </div>
                 </div>
               </div>
-            </CardContent>
+              
+              <div
+                className="absolute inset-y-0 w-1 bg-sky-400 shadow-xl cursor-ew-resize z-10"
+                style={{ left: `${sliderPosition}%` }}
+                onMouseDown={(e) => {
+                  const onMove = (ev: MouseEvent) => {
+                    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+                    if (rect) setSliderPosition(Math.max(0, Math.min(100, ((ev.clientX - rect.left) / rect.width) * 100)));
+                  };
+                  const onUp = () => { document.removeEventListener("mousemove", onMove); document.removeEventListener("mouseup", onUp); };
+                  document.addEventListener("mousemove", onMove);
+                  document.addEventListener("mouseup", onUp);
+                }}
+              >
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 bg-white dark:bg-slate-900 border-2 border-sky-500 rounded-full shadow-xl flex items-center justify-center">
+                  <div className="flex gap-0.5">
+                    <div className="w-0.5 h-3 bg-sky-500 rounded" />
+                    <div className="w-0.5 h-3 bg-sky-500 rounded" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </Card>
 
-          {/* Recommendations */}
-          <Card className="bg-gradient-to-br from-[#10B981]/10 to-transparent border-[#10B981]/20">
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#10B981]/20 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4 text-[#10B981]" />
-                </div>
-                <CardTitle>AI Recommendations</CardTitle>
+          {/* AI Recommendations */}
+          <Card className="glass-card p-6 rounded-3xl border-emerald-500/30 bg-gradient-to-br from-emerald-500/5 via-transparent to-teal-500/5">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shadow-sm">
+                <TrendingUp className="w-5 h-5" />
               </div>
-            </CardHeader>
-            <CardContent className="space-y-2">
+              <div>
+                <h3 className="text-base font-bold text-foreground font-heading">AI Health & Filtration Recommendations</h3>
+                <p className="text-xs text-muted-foreground">Actionable treatment protocol based on classification score</p>
+              </div>
+            </div>
+            
+            <div className="space-y-2.5 pl-2">
               {prediction.recommendations.map((rec, idx) => (
-                <p key={idx} className="text-sm">{rec}</p>
+                <div key={idx} className="flex items-start gap-2.5 text-xs text-foreground font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                  <span>{rec}</span>
+                </div>
               ))}
-            </CardContent>
+            </div>
           </Card>
         </div>
       </div>
     </div>
   );
 }
+
 
 // ── PDF Helpers ──
 function hexToRgb(hex: string) {

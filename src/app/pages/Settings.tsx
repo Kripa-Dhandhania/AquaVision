@@ -94,79 +94,92 @@ export function Settings() {
     : "U";
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="p-8 max-w-4xl mx-auto space-y-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-4xl text-foreground mb-2 font-semibold">Settings</h1>
-        <p className="text-muted-foreground">Manage your account and preferences</p>
+      <div className="border-b border-slate-200/60 dark:border-slate-800/80 pb-6">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 font-semibold px-2.5 py-0.5 text-xs">
+            Preferences
+          </span>
+          <span className="text-xs text-muted-foreground">• Account configurations</span>
+        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground font-heading">
+          System <span className="gradient-text-ocean">Settings</span>
+        </h1>
+        <p className="text-muted-foreground text-sm mt-1">Manage user credentials, alert notifications, and security protocols</p>
       </div>
 
       <Tabs defaultValue="profile" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          {/*<TabsTrigger value="api">API Keys</TabsTrigger>*/}
-          <TabsTrigger value="security">Security</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 bg-slate-200/60 dark:bg-slate-900/60 backdrop-blur-md p-1 rounded-xl border border-slate-300/40 dark:border-slate-800">
+          <TabsTrigger value="profile" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+            <User className="w-3.5 h-3.5 mr-1.5" /> User Profile
+          </TabsTrigger>
+          <TabsTrigger value="notifications" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+            <Bell className="w-3.5 h-3.5 mr-1.5" /> Notifications
+          </TabsTrigger>
+          <TabsTrigger value="security" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+            <Shield className="w-3.5 h-3.5 mr-1.5" /> Security
+          </TabsTrigger>
         </TabsList>
 
         {/* Profile Tab */}
         <TabsContent value="profile">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.35 }}
           >
-            <Card className="p-8 border-border">
+            <Card className="glass-card p-8 rounded-3xl">
               {/* Avatar + Name display */}
-              <div className="flex items-center gap-5 mb-8 pb-8 border-b border-border">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
+              <div className="flex items-center gap-5 mb-8 pb-8 border-b border-slate-200/60 dark:border-slate-800/80">
+                <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-sky-500 to-emerald-400 flex items-center justify-center text-white text-2xl font-extrabold font-heading flex-shrink-0 shadow-lg shadow-sky-500/20">
                   {initials}
                 </div>
                 <div>
-                  <h2 className="text-2xl text-foreground mb-0.5 font-semibold">{fullName || "Your Name"}</h2>
-                  <p className="text-muted-foreground">{email || "your@email.com"}</p>
-                  {phone && <p className="text-sm text-muted-foreground mt-0.5">{phone}</p>}
+                  <h2 className="text-xl font-bold text-foreground font-heading mb-0.5">{fullName || "User Analyst"}</h2>
+                  <p className="text-xs text-muted-foreground">{email || "analyst@aquavision.io"}</p>
+                  {phone && <p className="text-xs font-mono text-sky-500 mt-1">{phone}</p>}
                 </div>
               </div>
 
               <div className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="fullName">Full Name</Label>
+                  <Label htmlFor="fullName" className="text-xs font-semibold text-foreground">Full Name</Label>
                   <Input
                     id="fullName"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="John Doe"
-                    className="border-border"
+                    placeholder="Jane Doe"
+                    className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address</Label>
+                  <Label htmlFor="email" className="text-xs font-semibold text-foreground">Email Address</Label>
                   <Input
                     id="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="border-border"
+                    className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
+                  <Label htmlFor="phone" className="text-xs font-semibold text-foreground">Phone Number</Label>
                   <Input
                     id="phone"
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (555) 000-0000"
-                    className="border-border"
+                    className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-                  <Button variant="outline" onClick={() => {
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200/60 dark:border-slate-800/80">
+                  <Button variant="outline" size="sm" className="rounded-xl text-xs" onClick={() => {
                     const u = getStoredUser();
                     setFullName(u?.full_name || "");
                     setEmail(u?.email || "");
@@ -177,15 +190,15 @@ export function Settings() {
                   <Button
                     disabled={saving}
                     onClick={handleSaveProfile}
-                    className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
+                    className="shimmer-btn text-white font-semibold rounded-xl text-xs py-2 px-5 shadow-lg shadow-sky-500/20"
                   >
                     {saving ? (
                       <span className="flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving...
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Save className="w-4 h-4" /> Save Changes
+                        <Save className="w-3.5 h-3.5" /> Save Changes
                       </span>
                     )}
                   </Button>
@@ -197,28 +210,28 @@ export function Settings() {
 
         {/* Notifications Tab */}
         <TabsContent value="notifications">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <Card className="p-8 border-border">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center">
-                  <Bell className="w-6 h-6 text-white" />
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+            <Card className="glass-card p-8 rounded-3xl">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+                  <Bell className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-2xl text-foreground mb-1">Notifications</h2>
-                  <p className="text-muted-foreground">Configure how you receive alerts</p>
+                  <h2 className="text-lg font-bold text-foreground font-heading">Notifications & Alerts</h2>
+                  <p className="text-xs text-muted-foreground">Configure automated email and push alerts</p>
                 </div>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {[
-                  { label: "Analysis Complete", desc: "Get notified when analysis finishes", defaultOn: true },
-                  { label: "Quality Alerts", desc: "Receive alerts for unsafe water detection", defaultOn: true },
-                  { label: "Weekly Summary", desc: "Get weekly analysis reports via email", defaultOn: false },
-                  { label: "Product Updates", desc: "News about features and improvements", defaultOn: true },
+                  { label: "Analysis Complete", desc: "Get notified when water sample analysis finishes", defaultOn: true },
+                  { label: "Water Quality Alerts", desc: "Receive instant alerts when WHO safety threshold is violated", defaultOn: true },
+                  { label: "Weekly Summary Digest", desc: "Weekly water purity trend metrics via email", defaultOn: false },
+                  { label: "System Updates", desc: "Product updates and machine learning model improvements", defaultOn: true },
                 ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-accent transition-colors">
+                  <div key={item.label} className="flex items-center justify-between p-4 rounded-2xl border border-slate-200/60 dark:border-slate-800/80 bg-white/40 dark:bg-slate-900/40">
                     <div>
-                      <div className="text-foreground mb-1">{item.label}</div>
-                      <div className="text-sm text-muted-foreground">{item.desc}</div>
+                      <div className="text-xs font-bold text-foreground">{item.label}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">{item.desc}</div>
                     </div>
                     <Switch defaultChecked={item.defaultOn} />
                   </div>
@@ -228,108 +241,42 @@ export function Settings() {
           </motion.div>
         </TabsContent>
 
-        {/* API Keys Tab */}
-        <TabsContent value="api">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <Card className="p-8 border-border">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center">
-                  <Key className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h2 className="text-2xl text-foreground mb-1">API Keys</h2>
-                  <p className="text-muted-foreground">Manage your API access for research integration</p>
-                </div>
-              </div>
-              <div className="space-y-6">
-                <div className="p-6 rounded-xl bg-gradient-to-br from-[#0EA5E9]/10 to-[#0284C7]/10 border border-[#0EA5E9]/20">
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg text-foreground mb-1">Production API Key</h3>
-                      <p className="text-sm text-muted-foreground">Use this key for production applications</p>
-                    </div>
-                    <span className="px-3 py-1 rounded-full bg-[#10B981]/10 text-[#10B981] text-sm border border-[#10B981]/20">Active</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 px-4 py-3 rounded-lg bg-background border border-border font-mono text-sm truncate">
-                      {mockApiKey}
-                    </div>
-                    <Button variant="outline" size="sm" onClick={copyApiKey} className="flex-shrink-0">
-                      {apiKeyCopied ? (
-                        <><Check className="w-4 h-4 mr-2 text-[#10B981]" />Copied</>
-                      ) : (
-                        <><Copy className="w-4 h-4 mr-2" />Copy</>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-                <div className="p-4 rounded-lg bg-amber-50 border border-amber-200">
-                  <div className="flex items-start gap-3">
-                    <Shield className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
-                    <div className="text-sm text-amber-900">
-                      <strong>Keep your API keys secure.</strong> Never share them publicly or commit them to version control.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Card>
-          </motion.div>
-        </TabsContent>
-
         {/* Security Tab */}
         <TabsContent value="security">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-            <Card className="p-8 border-border">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] flex items-center justify-center">
-                  <Shield className="w-6 h-6 text-white" />
+          <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
+            <Card className="glass-card p-8 rounded-3xl">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+                  <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-2xl text-foreground mb-1">Security</h2>
-                  <p className="text-muted-foreground">Manage your account security settings</p>
+                  <h2 className="text-lg font-bold text-foreground font-heading">Account Security</h2>
+                  <p className="text-xs text-muted-foreground">Manage password policies and account authentication</p>
                 </div>
               </div>
               <div className="space-y-6">
                 <div>
-                  <h3 className="text-lg text-foreground mb-4">Change Password</h3>
+                  <h3 className="text-sm font-bold text-foreground font-heading mb-4">Change Password</h3>
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="currentPassword">Current Password</Label>
-                      <Input id="currentPassword" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="border-border" />
+                    <div className="space-y-1.5">
+                      <Label htmlFor="currentPassword" className="text-xs font-semibold">Current Password</Label>
+                      <Input id="currentPassword" type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="newPassword">New Password</Label>
-                      <Input id="newPassword" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="border-border" />
+                    <div className="space-y-1.5">
+                      <Label htmlFor="newPassword" className="text-xs font-semibold">New Password</Label>
+                      <Input id="newPassword" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs" />
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                      <Input id="confirmPassword" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="border-border" />
+                    <div className="space-y-1.5">
+                      <Label htmlFor="confirmPassword" className="text-xs font-semibold">Confirm New Password</Label>
+                      <Input id="confirmPassword" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs" />
                     </div>
                     <Button
                       disabled={savingPassword}
-                      className="bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:shadow-lg hover:shadow-[#0EA5E9]/30 transition-all"
+                      className="shimmer-btn text-white font-semibold rounded-xl text-xs py-2 px-5 shadow-lg shadow-sky-500/20"
                       onClick={handleUpdatePassword}
                     >
                       {savingPassword ? "Updating..." : "Update Password"}
                     </Button>
-                  </div>
-                </div>
-                <div className="pt-6 border-t border-border">
-                  <div className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-accent transition-colors">
-                    <div>
-                      <div className="text-foreground mb-1">Two-Factor Authentication</div>
-                      <div className="text-sm text-muted-foreground">Add an extra layer of security to your account</div>
-                    </div>
-                    <Button variant="outline">Enable</Button>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <div className="flex items-center justify-between p-4 rounded-lg border border-destructive/20 bg-destructive/5">
-                    <div>
-                      <div className="text-destructive mb-1 font-medium">Delete Account</div>
-                      <div className="text-sm text-muted-foreground">Permanently delete your account and all data</div>
-                    </div>
-                    <Button variant="destructive">Delete</Button>
                   </div>
                 </div>
               </div>
@@ -340,3 +287,4 @@ export function Settings() {
     </div>
   );
 }
+
