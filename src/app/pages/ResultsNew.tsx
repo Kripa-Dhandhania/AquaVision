@@ -95,15 +95,16 @@ export function ResultsPage() {
       );
       y += 38;
 
-      // ── Section: CV Metrics ──
-      sectionHeader(pdf, "Computer Vision Metrics", y, margin, pageW);
+      // ── Section: CV & ML Model Metrics ──
+      sectionHeader(pdf, "ML Model & Computer Vision Metrics", y, margin, pageW);
       y += 8;
       const metrics = [
+        ["Predicted pH", `${data.prediction.ph ?? 7.2} (${data.prediction.ph_status ?? 'Normal'})`],
+        ["Predicted TDS", `${data.prediction.tds ?? 240} mg/L`],
+        ["Temperature", `${data.prediction.temperature ?? 24.5} °C`],
         ["Turbidity", `${data.features.turbidity} NTU`],
         ["Particle Count", `${data.features.particle_count}`],
         ["Suspended Solids", `${data.features.suspended_solids} mg/L`],
-        ["Color Variance", `${data.features.color_variance} TCU`],
-        ["Brightness", `${data.features.brightness}%`],
       ];
       metrics.forEach(([label, value], i) => {
         const col = i % 2 === 0 ? margin : pageW / 2 + 2;
@@ -120,6 +121,7 @@ export function ResultsPage() {
         pdf.text(value, col + pageW / 2 - margin - 5, row + 5.5, { align: "right" });
       });
       y += Math.ceil(metrics.length / 2) * 10 + 6;
+
 
       // ── Section: TDS Estimation ──
       sectionHeader(pdf, "TDS Estimation", y, margin, pageW);
@@ -294,7 +296,7 @@ export function ResultsPage() {
           </div>
 
           <Badge className="mb-4 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm" style={{ backgroundColor: `${getScoreColor(score)}18`, color: getScoreColor(score), border: `1px solid ${getScoreColor(score)}30` }}>
-            {prediction.classification} • {getScoreLabel(score)}
+            {prediction.classification} • {prediction.purity_category || getScoreLabel(score)}
           </Badge>
 
           <p className="text-xs text-muted-foreground font-medium mb-6">
@@ -303,12 +305,16 @@ export function ResultsPage() {
 
           <div className="w-full p-4 rounded-2xl bg-slate-100/70 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800/80 text-xs space-y-2 text-left">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-medium">Estimated TDS:</span>
-              <span className="font-bold text-foreground font-mono">{prediction.tds_min}–{prediction.tds_max} mg/L</span>
+              <span className="text-muted-foreground font-medium">Predicted pH:</span>
+              <span className="font-bold text-foreground font-mono">{prediction.ph ?? 7.2} ({prediction.ph_status ?? 'Normal pH'})</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground font-medium">Category:</span>
-              <span className="font-bold text-foreground">{prediction.tds_category}</span>
+              <span className="text-muted-foreground font-medium">Predicted TDS:</span>
+              <span className="font-bold text-foreground font-mono">{prediction.tds ?? 240} mg/L</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-muted-foreground font-medium">Temperature:</span>
+              <span className="font-bold text-foreground font-mono">{prediction.temperature ?? 24.5} °C</span>
             </div>
           </div>
         </Card>
@@ -318,6 +324,9 @@ export function ResultsPage() {
           {/* Parameter Metrics */}
           <div className="grid sm:grid-cols-3 gap-4">
             {[
+              { label: "Predicted pH", value: `${prediction.ph ?? 7.2}`, badge: prediction.ph_status ?? "Normal pH", color: (prediction.ph ?? 7.2) >= 6.5 && (prediction.ph ?? 7.2) <= 8.5 ? "#10B981" : "#F59E0B" },
+              { label: "Predicted TDS", value: `${prediction.tds ?? 240} mg/L`, badge: prediction.tds_status ?? "Low TDS", color: "#0EA5E9" },
+              { label: "Temperature", value: `${prediction.temperature ?? 24.5} °C`, badge: "Ambient", color: "#6366F1" },
               { label: "Turbidity", value: `${features.turbidity} NTU`, badge: features.turbidity < 1.0 ? "Optimum" : features.turbidity < 5.0 ? "Moderate" : "Elevated", color: features.turbidity < 1.0 ? "#10B981" : "#F59E0B" },
               { label: "Suspended Solids", value: `${features.suspended_solids} mg/L`, badge: `${features.particle_count} particles`, color: "#0EA5E9" },
               { label: "Color Variance", value: `${features.color_variance} TCU`, badge: features.color_variance <= 5 ? "Minimal" : "Noticeable", color: "#10B981" },
@@ -331,6 +340,7 @@ export function ResultsPage() {
               </Card>
             ))}
           </div>
+
 
           {/* Visual Analysis Slider */}
           <Card className="glass-card p-6 rounded-3xl">

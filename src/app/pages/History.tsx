@@ -4,7 +4,7 @@ import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
-import { 
+import {
   Table,
   TableBody,
   TableCell,
@@ -25,10 +25,10 @@ import L from "leaflet";
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 let DefaultIcon = L.icon({
-    iconUrl: icon,
-    shadowUrl: iconShadow,
-    iconSize: [25, 41],
-    iconAnchor: [12, 41]
+  iconUrl: icon,
+  shadowUrl: iconShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41]
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
@@ -186,7 +186,7 @@ export function History() {
             <div className="text-xs font-medium text-muted-foreground">Total Samples Logged</div>
           </Card>
         </motion.div>
-        
+
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.08 }}>
           <Card className="glass-card p-5 rounded-2xl">
             <div className="text-3xl font-extrabold text-emerald-500 font-heading mb-1">
@@ -195,7 +195,7 @@ export function History() {
             <div className="text-xs font-medium text-muted-foreground">Safe / Clean Samples</div>
           </Card>
         </motion.div>
-        
+
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.16 }}>
           <Card className="glass-card p-5 rounded-2xl">
             <div className="text-3xl font-extrabold text-amber-500 font-heading mb-1">
@@ -204,11 +204,11 @@ export function History() {
             <div className="text-xs font-medium text-muted-foreground">Turbid / Watch Samples</div>
           </Card>
         </motion.div>
-        
+
         <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: 0.24 }}>
           <Card className="glass-card p-5 rounded-2xl">
             <div className="text-3xl font-extrabold text-sky-500 font-heading mb-1">
-              {historyItems.length > 0 
+              {historyItems.length > 0
                 ? (historyItems.reduce((sum, d) => sum + d.quality_score, 0) / historyItems.length).toFixed(1)
                 : "N/A"
               }
@@ -222,10 +222,7 @@ export function History() {
         <div className="flex justify-between items-center">
           <TabsList className="bg-slate-200/60 dark:bg-slate-900/60 backdrop-blur-md p-1 rounded-xl border border-slate-300/40 dark:border-slate-800">
             <TabsTrigger value="list" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
-              <ListIcon className="w-3.5 h-3.5 mr-1.5"/> List Grid
-            </TabsTrigger>
-            <TabsTrigger value="map" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
-              <MapIcon className="w-3.5 h-3.5 mr-1.5"/> Geospatial Map
+              <ListIcon className="w-3.5 h-3.5 mr-1.5" /> List Grid
             </TabsTrigger>
           </TabsList>
         </div>
@@ -244,11 +241,11 @@ export function History() {
                       className="pl-10 rounded-xl bg-slate-100/60 dark:bg-slate-900/60 border-slate-300/60 dark:border-slate-800 text-xs"
                     />
                   </div>
-                  
+
                   <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <select 
+                    <select
                       className="h-9 rounded-xl border border-slate-300/60 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/60 px-3 text-xs font-semibold text-foreground focus:outline-none"
-                      value={sortBy} 
+                      value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as "date" | "score")}
                     >
                       <option value="date">Sort by Date</option>

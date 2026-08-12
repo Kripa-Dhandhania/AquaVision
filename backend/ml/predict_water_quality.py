@@ -4,15 +4,16 @@ import joblib
 import pandas as pd
 import numpy as np
 
-# Import your existing feature extraction function
-from feature_extraction_mendeley import extract_features
-
-
-# ============================================================
-# PATHS
-# ============================================================
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+try:
+    from .feature_extraction_mendeley import extract_features
+except ImportError:
+    from feature_extraction_mendeley import extract_features
+
+
 
 # Mendeley regression models
 MENDELEY_MODEL_DIR = os.path.join(

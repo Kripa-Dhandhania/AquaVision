@@ -4,8 +4,13 @@ import numpy as np
 import pandas as pd
 
 from PIL import Image
-from tqdm import tqdm
+try:
+    from tqdm import tqdm
+except ImportError:
+    def tqdm(iterable, *args, **kwargs):
+        return iterable
 from skimage.feature import local_binary_pattern, graycomatrix, graycoprops
+
 
 
 # ============================================================

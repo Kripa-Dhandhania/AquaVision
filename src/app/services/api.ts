@@ -29,8 +29,15 @@ export interface LabTest {
 
 export interface PredictionResult {
   score: number;
+  purity_score?: number;
+  purity_category?: string;
   classification: string;
   confidence: number;
+  ph?: number;
+  ph_status?: string;
+  tds?: number;
+  tds_status?: string;
+  temperature?: number;
   tds_min: number;
   tds_max: number;
   tds_category: string;
@@ -38,6 +45,7 @@ export interface PredictionResult {
   recommendations: string[];
   lab_tests: LabTest[];
 }
+
 
 export interface AnalysisResponse {
   analysis_id: number;

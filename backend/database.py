@@ -180,6 +180,12 @@ def init_db():
             confidence DECIMAL(5,2),
             latitude DECIMAL(10,8),
             longitude DECIMAL(11,8),
+            ph DECIMAL(5,2),
+            ph_status VARCHAR(50),
+            tds DECIMAL(7,2),
+            tds_status VARCHAR(100),
+            temperature DECIMAL(5,2),
+            purity_category VARCHAR(50),
             analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
             FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id) ON DELETE CASCADE
@@ -200,6 +206,12 @@ def init_db():
             confidence REAL,
             latitude REAL,
             longitude REAL,
+            ph REAL,
+            ph_status TEXT,
+            tds REAL,
+            tds_status TEXT,
+            temperature REAL,
+            purity_category TEXT,
             analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(user_id),
             FOREIGN KEY (image_id) REFERENCES uploaded_images(image_id)
@@ -278,8 +290,7 @@ def init_db():
         );
         """)
 
-    # Migration: Add latitude/longitude columns if they don't exist yet
-    # This handles the case where the table was created before these columns were added.
+    # Migration: Add latitude/longitude & ML prediction columns if they don't exist yet
     if USE_MYSQL:
         try:
             cursor.execute("""
@@ -291,9 +302,24 @@ def init_db():
             if col_count == 0:
                 cursor.execute("ALTER TABLE water_analysis ADD COLUMN latitude DECIMAL(10,8) NULL;")
                 cursor.execute("ALTER TABLE water_analysis ADD COLUMN longitude DECIMAL(11,8) NULL;")
-                print("[+] Migration: Added latitude/longitude columns to water_analysis.")
+                print("[+] Migration: Added latitude/longitude columns to water_analysis (MySQL).")
+
+            cursor.execute("""
+                SELECT COUNT(*) as cnt FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'water_analysis' AND COLUMN_NAME = 'ph'
+            """, (MYSQL_DB,))
+            result = cursor.fetchone()
+            col_count = result['cnt'] if isinstance(result, dict) else result[0]
+            if col_count == 0:
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN ph DECIMAL(5,2) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN ph_status VARCHAR(50) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN tds DECIMAL(7,2) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN tds_status VARCHAR(100) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN temperature DECIMAL(5,2) NULL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN purity_category VARCHAR(50) NULL;")
+                print("[+] Migration: Added ML columns (ph, tds, temperature, etc.) to water_analysis (MySQL).")
         except Exception as e:
-            print(f"[!] Migration check failed (non-critical): {e}")
+            print(f"[!] MySQL Migration check failed (non-critical): {e}")
     else:
         try:
             cursor.execute("PRAGMA table_info(water_analysis)")
@@ -302,8 +328,18 @@ def init_db():
                 cursor.execute("ALTER TABLE water_analysis ADD COLUMN latitude REAL;")
                 cursor.execute("ALTER TABLE water_analysis ADD COLUMN longitude REAL;")
                 print("[+] Migration: Added latitude/longitude columns to water_analysis (SQLite).")
+            if 'ph' not in cols:
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN ph REAL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN ph_status TEXT;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN tds REAL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN tds_status TEXT;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN temperature REAL;")
+                cursor.execute("ALTER TABLE water_analysis ADD COLUMN purity_category TEXT;")
+                print("[+] Migration: Added ML predict_water_quality columns to water_analysis (SQLite).")
         except Exception as e:
             print(f"[!] Migration check failed (non-critical): {e}")
+
+
 
     conn.commit()
     conn.close()
@@ -421,8 +457,8 @@ def save_analysis(user_id, image_name, image_path, features, prediction, latitud
     INSERT INTO water_analysis (
         user_id, image_id, particle_count, turbidity_score,
         brightness, texture_score, quality_score, classification, confidence,
-        latitude, longitude
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        latitude, longitude, ph, ph_status, tds, tds_status, temperature, purity_category
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         user_id,
         image_id,
@@ -430,11 +466,17 @@ def save_analysis(user_id, image_name, image_path, features, prediction, latitud
         features.get("turbidity", 0.0),
         features.get("brightness", 0.0),
         features.get("color_variance", 0.0),
-        prediction["score"],
+        prediction.get("score", prediction.get("purity_score", 85.0)),
         prediction["classification"],
-        prediction["confidence"],
+        prediction.get("confidence", prediction.get("classification_confidence", 70.0)),
         latitude,
-        longitude
+        longitude,
+        prediction.get("ph"),
+        prediction.get("ph_status"),
+        prediction.get("tds"),
+        prediction.get("tds_status"),
+        prediction.get("temperature"),
+        prediction.get("purity_category")
     ))
     analysis_id = cursor.lastrowid
 
@@ -444,10 +486,10 @@ def save_analysis(user_id, image_name, image_path, features, prediction, latitud
     ) VALUES (?, ?, ?, ?, ?)
     """, (
         analysis_id,
-        prediction["tds_min"],
-        prediction["tds_max"],
-        prediction["tds_category"],
-        prediction["tds_remarks"]
+        prediction.get("tds_min", int(prediction.get("tds", 250) * 0.85)),
+        prediction.get("tds_max", int(prediction.get("tds", 250) * 1.15)),
+        prediction.get("tds_category", prediction.get("tds_status", "Low TDS")),
+        prediction.get("tds_remarks", f"TDS: {prediction.get('tds')} mg/L, pH: {prediction.get('ph')}")
     ))
 
     for test in prediction.get("lab_tests", []):
@@ -480,6 +522,7 @@ def get_analysis_by_id(analysis_id):
         wa.analysis_id, wa.user_id, wa.particle_count, wa.turbidity_score,
         wa.brightness, wa.texture_score, wa.quality_score, wa.classification,
         wa.confidence, wa.analysed_at, wa.latitude, wa.longitude,
+        wa.ph, wa.ph_status, wa.tds, wa.tds_status, wa.temperature, wa.purity_category,
         ui.image_name, ui.image_path,
         tds.estimated_tds_min, tds.estimated_tds_max, tds.tds_category, tds.remarks AS tds_remarks
     FROM water_analysis wa
@@ -487,6 +530,7 @@ def get_analysis_by_id(analysis_id):
     LEFT JOIN tds_estimation tds ON wa.analysis_id = tds.analysis_id
     WHERE wa.analysis_id = ?
     """, (analysis_id,))
+
 
     row = cursor.fetchone()
     if not row:
