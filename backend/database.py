@@ -115,6 +115,7 @@ def init_db():
             password_hash VARCHAR(255) NOT NULL,
             phone VARCHAR(20),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            notifications_enabled BOOLEAN DEFAULT 1,
             status VARCHAR(10) DEFAULT 'Active'
         );
         """)
@@ -127,6 +128,7 @@ def init_db():
             password_hash TEXT NOT NULL,
             phone TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            notifications_enabled INTEGER DEFAULT 1,
             status TEXT DEFAULT 'Active'
         );
         """)
@@ -341,6 +343,31 @@ def init_db():
 
 
 
+    # Migration: Add notifications_enabled column if it doesn't exist
+    if USE_MYSQL:
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) as cnt FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'users' AND COLUMN_NAME = 'notifications_enabled'
+            """, (MYSQL_DB,))
+            result = cursor.fetchone()
+            col_count = result['cnt'] if isinstance(result, dict) else result[0]
+            if col_count == 0:
+                cursor.execute("ALTER TABLE users ADD COLUMN notifications_enabled BOOLEAN DEFAULT 1;")
+                print("[+] Migration: Added notifications_enabled column to users (MySQL).")
+        except Exception as e:
+            print(f"[!] MySQL Migration check failed for notifications_enabled: {e}")
+    else:
+        try:
+            cursor.execute("PRAGMA table_info(users)")
+            cols = [row['name'] if isinstance(row, dict) else row[1] for row in cursor.fetchall()]
+            if 'notifications_enabled' not in cols:
+                cursor.execute("ALTER TABLE users ADD COLUMN notifications_enabled INTEGER DEFAULT 1;")
+                print("[+] Migration: Added notifications_enabled column to users (SQLite).")
+        except Exception as e:
+            print(f"[!] Migration check failed for notifications_enabled: {e}")
+
+
     conn.commit()
     conn.close()
     if USE_MYSQL:
@@ -383,7 +410,7 @@ def authenticate_user(email, password):
 
     clean_email = email.strip().lower()
     cursor.execute("""
-    SELECT user_id, full_name, email, password_hash, phone
+    SELECT user_id, full_name, email, password_hash, phone, notifications_enabled
     FROM users WHERE email = ?
     """, (clean_email,))
     row = cursor.fetchone()
@@ -398,7 +425,8 @@ def authenticate_user(email, password):
             "user_id": user_data["user_id"],
             "full_name": user_data["full_name"],
             "email": user_data["email"],
-            "phone": user_data["phone"]
+            "phone": user_data["phone"],
+            "notifications_enabled": bool(user_data.get("notifications_enabled", True))
         }, None
 
     return None, "Invalid email address or password."
@@ -419,12 +447,18 @@ def update_user_profile(user_id, full_name, email, phone):
         UPDATE users SET full_name = ?, email = ?, phone = ? WHERE user_id = ?
         """, (full_name.strip(), clean_email, phone.strip(), user_id))
         conn.commit()
+        
+        cursor.execute("SELECT notifications_enabled FROM users WHERE user_id = ?", (user_id,))
+        row = cursor.fetchone()
+        notifications_enabled = bool(row["notifications_enabled"]) if row else True
+
         conn.close()
         return {
             "user_id": user_id,
             "full_name": full_name.strip(),
             "email": clean_email,
-            "phone": phone.strip()
+            "phone": phone.strip(),
+            "notifications_enabled": notifications_enabled
         }, None
     except Exception as e:
         conn.close()
@@ -597,6 +631,19 @@ def delete_analysis(analysis_id):
             cursor.execute("DELETE FROM water_analysis WHERE analysis_id = ?", (analysis_id,))
             cursor.execute("DELETE FROM uploaded_images WHERE image_id = ?", (image_id,))
         
+        conn.commit()
+        conn.close()
+        return True, None
+    except Exception as e:
+        conn.close()
+        return False, str(e)
+
+def update_user_notifications(user_id, enabled):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        val = 1 if enabled else 0
+        cursor.execute("UPDATE users SET notifications_enabled = ? WHERE user_id = ?", (val, user_id))
         conn.commit()
         conn.close()
         return True, None

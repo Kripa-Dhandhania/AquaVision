@@ -5,6 +5,7 @@ export interface UserProfile {
   full_name: string;
   email: string;
   phone?: string;
+  notifications_enabled?: boolean;
 }
 
 export interface AuthResponse {
@@ -153,6 +154,19 @@ export async function updateUserPassword(userId: number, newPassword: string): P
   if (!response.ok) {
     const data = await response.json();
     throw new Error(data.error || "Failed to update password.");
+  }
+}
+
+export async function updateUserNotifications(userId: number, enabled: boolean): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/user/notifications`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId, notifications_enabled: enabled }),
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Failed to update notifications.");
   }
 }
 

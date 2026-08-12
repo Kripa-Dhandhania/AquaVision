@@ -6,10 +6,16 @@ from flask_cors import CORS
 from database import (
     init_db, save_analysis, get_analysis_by_id, get_all_analyses,
     create_user, authenticate_user, update_user_profile, update_user_password,
-    delete_analysis
+    delete_analysis, update_user_notifications, get_db_connection
 )
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from email.mime.application import MIMEApplication
+import threading
 from ml.feature_extraction import extract_features
 from ml.predict_water_quality import predict_water_quality
+from pdf_generator import generate_pdf_report
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}, r"/uploads/*": {"origins": "*"}})
@@ -20,6 +26,57 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # Initialize database tables on start
 init_db()
+
+SMTP_USER = 'meerashahi.2158@gmail.com'
+SMTP_PASS = 'seez tewa zlfi aswf'
+
+def send_report_email(user_email, prediction_data, pdf_path=None):
+    if not user_email:
+        return
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = "AquaVision Water Analysis Report"
+        msg["From"] = SMTP_USER
+        msg["To"] = user_email
+        
+        classification = prediction_data.get("classification", "Unknown")
+        score = prediction_data.get("score", 0)
+        purity_category = prediction_data.get("purity_category", "Unknown")
+        
+        text = f"Your water analysis is complete.\n\nClassification: {classification}\nPurity Score: {score}\nCategory: {purity_category}\n\nPlease check your AquaVision dashboard for more details."
+        html = f"""
+        <html>
+          <body>
+            <h2>AquaVision Water Analysis Report</h2>
+            <p>Your recent water analysis has been completed.</p>
+            <ul>
+              <li><b>Classification:</b> {classification}</li>
+              <li><b>Purity Score:</b> {score} / 100</li>
+              <li><b>Category:</b> {purity_category}</li>
+            </ul>
+            <p>Please check your AquaVision dashboard for the full report and recommendations.</p>
+          </body>
+        </html>
+        """
+        
+        part1 = MIMEText(text, "plain")
+        part2 = MIMEText(html, "html")
+        msg.attach(part1)
+        msg.attach(part2)
+        
+        if pdf_path and os.path.exists(pdf_path):
+            with open(pdf_path, "rb") as f:
+                pdf_attachment = MIMEApplication(f.read(), _subtype="pdf")
+                pdf_attachment.add_header('Content-Disposition', 'attachment', filename=os.path.basename(pdf_path))
+                msg.attach(pdf_attachment)
+        
+        server = smtplib.SMTP_SSL("smtp.gmail.com", 465)
+        server.login(SMTP_USER, SMTP_PASS)
+        server.sendmail(SMTP_USER, user_email, msg.as_string())
+        server.quit()
+        print(f"[+] Email sent successfully to {user_email}")
+    except Exception as e:
+        print(f"[-] Failed to send email to {user_email}: {e}")
 
 def generate_recommendations(classification, ph_status, tds_status):
     recs = []
@@ -164,6 +221,23 @@ def analyze_sample():
         latitude=latitude,
         longitude=longitude
     )
+
+    # Check if notifications are enabled
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT email, notifications_enabled FROM users WHERE user_id = ?", (user_id,))
+    u_row = cursor.fetchone()
+    conn.close()
+    
+    if u_row:
+        user_data = dict(u_row) if not isinstance(u_row, dict) else u_row
+        if user_data.get("notifications_enabled"):
+            try:
+                pdf_path = generate_pdf_report(analysis_id, prediction)
+            except Exception as e:
+                print(f"[-] Failed to generate PDF: {e}")
+                pdf_path = None
+            threading.Thread(target=send_report_email, args=(user_data["email"], prediction, pdf_path)).start()
 
     response_data = {
         "analysis_id": analysis_id,
@@ -340,6 +414,20 @@ def update_password():
         return jsonify({"error": "Password must be at least 6 characters long"}), 400
 
     success, error = update_user_password(user_id, new_password)
+    if success:
+        return jsonify({"status": "success"}), 200
+    return jsonify({"error": error}), 400
+
+@app.route('/api/user/notifications', methods=['PUT'])
+def update_notifications():
+    data = request.json or {}
+    user_id = data.get("user_id")
+    enabled = data.get("notifications_enabled")
+
+    if user_id is None or enabled is None:
+        return jsonify({"error": "User ID and notifications_enabled are required"}), 400
+    
+    success, error = update_user_notifications(user_id, enabled)
     if success:
         return jsonify({"status": "success"}), 200
     return jsonify({"error": error}), 400

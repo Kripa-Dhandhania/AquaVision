@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs"
 import { User, Bell, Key, Shield, Copy, Check, Save, Loader2 } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, useEffect } from "react";
-import { getStoredUser, setStoredUser, updateUserProfile, updateUserPassword } from "../services/api";
+import { getStoredUser, setStoredUser, updateUserProfile, updateUserPassword, updateUserNotifications } from "../services/api";
 import { toast } from "sonner";
 
 export function Settings() {
@@ -28,12 +28,17 @@ export function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
 
+  // Notifications state
+  const [notificationsEnabled, setNotificationsEnabled] = useState(storedUser?.notifications_enabled ?? true);
+  const [updatingNotifications, setUpdatingNotifications] = useState(false);
+
   useEffect(() => {
     const u = getStoredUser();
     if (u) {
       setFullName(u.full_name || "");
       setEmail(u.email || "");
       setPhone(u.phone || "");
+      setNotificationsEnabled(u.notifications_enabled ?? true);
     }
   }, []);
 
@@ -81,6 +86,24 @@ export function Settings() {
       toast.error(e.message || "Failed to update password.");
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const handleToggleNotifications = async (checked: boolean) => {
+    const current = getStoredUser();
+    if (!current) return;
+    
+    setNotificationsEnabled(checked);
+    setUpdatingNotifications(true);
+    try {
+      await updateUserNotifications(current.user_id, checked);
+      setStoredUser({ ...current, notifications_enabled: checked });
+      toast.success(checked ? "Email notifications enabled" : "Email notifications disabled");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to update notification settings.");
+      setNotificationsEnabled(!checked);
+    } finally {
+      setUpdatingNotifications(false);
     }
   };
 
@@ -222,8 +245,17 @@ export function Settings() {
                 </div>
               </div>
               <div className="space-y-3">
+                  <div className="flex items-center justify-between p-4 rounded-2xl border border-slate-200/60 dark:border-slate-800/80 bg-white/40 dark:bg-slate-900/40">
+                    <div>
+                      <div className="text-xs font-bold text-foreground flex items-center gap-2">
+                        Analysis Complete 
+                        {updatingNotifications && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5">Get an email when water sample analysis finishes</div>
+                    </div>
+                    <Switch checked={notificationsEnabled} onCheckedChange={handleToggleNotifications} disabled={updatingNotifications} />
+                  </div>
                 {[
-                  { label: "Analysis Complete", desc: "Get notified when water sample analysis finishes", defaultOn: true },
                   { label: "Water Quality Alerts", desc: "Receive instant alerts when WHO safety threshold is violated", defaultOn: true },
                   { label: "Weekly Summary Digest", desc: "Weekly water purity trend metrics via email", defaultOn: false },
                   { label: "System Updates", desc: "Product updates and machine learning model improvements", defaultOn: true },
