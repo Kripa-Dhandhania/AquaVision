@@ -357,6 +357,20 @@ def init_db():
                 print("[+] Migration: Added notifications_enabled column to users (MySQL).")
         except Exception as e:
             print(f"[!] MySQL Migration check failed for notifications_enabled: {e}")
+            
+        # Migration for is_pro
+        try:
+            cursor.execute("""
+                SELECT COUNT(*) as cnt FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'users' AND COLUMN_NAME = 'is_pro'
+            """, (MYSQL_DB,))
+            result = cursor.fetchone()
+            col_count = result['cnt'] if isinstance(result, dict) else result[0]
+            if col_count == 0:
+                cursor.execute("ALTER TABLE users ADD COLUMN is_pro BOOLEAN DEFAULT 0;")
+                print("[+] Migration: Added is_pro column to users (MySQL).")
+        except Exception as e:
+            print(f"[!] MySQL Migration check failed for is_pro: {e}")
     else:
         try:
             cursor.execute("PRAGMA table_info(users)")
@@ -364,8 +378,11 @@ def init_db():
             if 'notifications_enabled' not in cols:
                 cursor.execute("ALTER TABLE users ADD COLUMN notifications_enabled INTEGER DEFAULT 1;")
                 print("[+] Migration: Added notifications_enabled column to users (SQLite).")
+            if 'is_pro' not in cols:
+                cursor.execute("ALTER TABLE users ADD COLUMN is_pro INTEGER DEFAULT 0;")
+                print("[+] Migration: Added is_pro column to users (SQLite).")
         except Exception as e:
-            print(f"[!] Migration check failed for notifications_enabled: {e}")
+            print(f"[!] Migration check failed for notifications_enabled/is_pro: {e}")
 
 
     conn.commit()
@@ -398,7 +415,8 @@ def create_user(full_name, email, password, phone=""):
             "user_id": user_id,
             "full_name": full_name.strip(),
             "email": clean_email,
-            "phone": phone.strip()
+            "phone": phone.strip(),
+            "is_pro": False
         }, None
     except Exception as e:
         conn.close()
@@ -410,7 +428,7 @@ def authenticate_user(email, password):
 
     clean_email = email.strip().lower()
     cursor.execute("""
-    SELECT user_id, full_name, email, password_hash, phone, notifications_enabled
+    SELECT user_id, full_name, email, password_hash, phone, notifications_enabled, is_pro
     FROM users WHERE email = ?
     """, (clean_email,))
     row = cursor.fetchone()
@@ -426,7 +444,8 @@ def authenticate_user(email, password):
             "full_name": user_data["full_name"],
             "email": user_data["email"],
             "phone": user_data["phone"],
-            "notifications_enabled": bool(user_data.get("notifications_enabled", True))
+            "notifications_enabled": bool(user_data.get("notifications_enabled", True)),
+            "is_pro": bool(user_data.get("is_pro", False))
         }, None
 
     return None, "Invalid email address or password."
@@ -650,3 +669,16 @@ def update_user_notifications(user_id, enabled):
     except Exception as e:
         conn.close()
         return False, str(e)
+
+def update_user_to_pro(user_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("UPDATE users SET is_pro = 1 WHERE user_id = ?", (user_id,))
+        conn.commit()
+        conn.close()
+        return True, None
+    except Exception as e:
+        conn.close()
+        return False, str(e)
+

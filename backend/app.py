@@ -6,7 +6,7 @@ from flask_cors import CORS
 from database import (
     init_db, save_analysis, get_analysis_by_id, get_all_analyses,
     create_user, authenticate_user, update_user_profile, update_user_password,
-    delete_analysis, update_user_notifications, get_db_connection
+    delete_analysis, update_user_notifications, get_db_connection, update_user_to_pro
 )
 import smtplib
 from email.mime.text import MIMEText
@@ -19,6 +19,20 @@ from pdf_generator import generate_pdf_report
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}, r"/uploads/*": {"origins": "*"}})
+
+import razorpay
+from dotenv import load_dotenv
+
+load_dotenv() # Load variables from .env file
+
+RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_placeholder")
+RAZORPAY_KEY_SECRET = os.environ.get("RAZORPAY_KEY_SECRET", "placeholder")
+try:
+    razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
+except Exception as e:
+    print(f"[-] Failed to initialize Razorpay Client: {e}")
+    razorpay_client = None
+
 
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -431,6 +445,64 @@ def update_notifications():
     if success:
         return jsonify({"status": "success"}), 200
     return jsonify({"error": error}), 400
+
+
+# --- Payment Endpoints ---
+@app.route('/api/payment/create-order', methods=['POST'])
+def create_order():
+    if not razorpay_client:
+        return jsonify({"error": "Razorpay not configured"}), 500
+        
+    data = request.json or {}
+    user_id = data.get("user_id")
+    
+    # Amount is always 29 INR for Pro upgrade
+    amount = 2900 # 29 INR in paise
+    
+    try:
+        order = razorpay_client.order.create({
+            "amount": amount,
+            "currency": "INR",
+            "receipt": f"receipt_{user_id}_{uuid.uuid4().hex[:8]}"
+        })
+        return jsonify({"status": "success", "order": order, "key_id": RAZORPAY_KEY_ID}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/api/payment/verify', methods=['POST'])
+def verify_payment():
+    data = request.json
+    if not data:
+        return jsonify({"error": "No data provided"}), 400
+        
+    razorpay_order_id = data.get('razorpay_order_id')
+    razorpay_payment_id = data.get('razorpay_payment_id')
+    razorpay_signature = data.get('razorpay_signature')
+    user_id = data.get('user_id')
+    
+    if not all([razorpay_order_id, razorpay_payment_id, razorpay_signature, user_id]):
+         return jsonify({"error": "Missing verification parameters"}), 400
+
+    if not razorpay_client:
+        return jsonify({"error": "Razorpay not configured"}), 500
+
+    try:
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': razorpay_order_id,
+            'razorpay_payment_id': razorpay_payment_id,
+            'razorpay_signature': razorpay_signature
+        })
+        
+        # Update user status to Pro in DB
+        success, error = update_user_to_pro(user_id)
+        if success:
+            return jsonify({"status": "success", "message": "Payment verified and user upgraded!"}), 200
+        else:
+            return jsonify({"error": f"Payment verified but failed to update DB: {error}"}), 500
+    except razorpay.errors.SignatureVerificationError:
+        return jsonify({"error": "Invalid signature"}), 400
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route('/uploads/<path:filename>')

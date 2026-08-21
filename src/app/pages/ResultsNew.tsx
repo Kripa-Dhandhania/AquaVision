@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 import { getAnalysisResult, AnalysisResponse } from "../services/api";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
+import { useDownloadLimit } from "../hooks/useDownloadLimit";
 
 export function ResultsPage() {
   const { id } = useParams<{ id: string }>();
@@ -17,6 +18,7 @@ export function ResultsPage() {
   const [data, setData] = useState<AnalysisResponse | null>(null);
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
+  const { isPro, canDownload, downloadsUsed, downloadsLeft, dailyLimit, recordDownload } = useDownloadLimit();
 
   useEffect(() => {
     async function loadResults() {
@@ -52,6 +54,18 @@ export function ResultsPage() {
 
   const handleDownloadPdf = async () => {
     if (!data) return;
+    if (!canDownload) {
+      toast.error(`Daily download limit reached (${dailyLimit}/${dailyLimit}). Upgrade to Pro for unlimited downloads!`, {
+        description: "Go to Settings → Subscription to upgrade.",
+        duration: 5000,
+      });
+      return;
+    }
+    const allowed = recordDownload();
+    if (!allowed) {
+      toast.error("Daily download limit reached. Upgrade to Pro for unlimited downloads!");
+      return;
+    }
     setGeneratingPdf(true);
     try {
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
@@ -238,14 +252,29 @@ export function ResultsPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Download counter badge for free users */}
+          {!isPro && (
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+              downloadsLeft === 0
+                ? "bg-red-500/10 border-red-500/30 text-red-500"
+                : downloadsLeft <= 2
+                ? "bg-amber-500/10 border-amber-500/30 text-amber-500"
+                : "bg-sky-500/10 border-sky-500/20 text-sky-500"
+            }`}>
+              <Download className="w-3 h-3" />
+              {downloadsLeft === 0 ? "Limit reached" : `${downloadsUsed}/${dailyLimit} today`}
+            </div>
+          )}
           <Button
             variant="outline"
             onClick={handleDownloadPdf}
-            disabled={generatingPdf}
+            disabled={generatingPdf || (!isPro && !canDownload)}
             className="rounded-xl border-slate-300 dark:border-slate-700 font-semibold text-xs py-2.5"
           >
             {generatingPdf ? (
               <><Loader2 className="w-4 h-4 mr-2 animate-spin text-sky-500" />Generating Report...</>
+            ) : (!isPro && !canDownload) ? (
+              <><Download className="w-4 h-4 mr-2 text-red-400" />Limit Reached</>
             ) : (
               <><Download className="w-4 h-4 mr-2 text-sky-500" />Export PDF</>
             )}

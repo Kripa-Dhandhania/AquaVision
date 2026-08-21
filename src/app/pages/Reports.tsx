@@ -8,6 +8,7 @@ import jsPDF from "jspdf";
 import { getStoredUser, getAnalysisHistory, getAnalysisResult, HistoryItem, AnalysisResponse } from "../services/api";
 import { toast } from "sonner";
 import { Link } from "react-router";
+import { useDownloadLimit } from "../hooks/useDownloadLimit";
 
 function formatDateString(dateStr?: string) {
   if (!dateStr) return new Date().toLocaleDateString();
@@ -31,6 +32,7 @@ export function Reports() {
   const [generatingId, setGeneratingId] = useState<number | null>(null);
 
   const user = getStoredUser();
+  const { isPro, canDownload, downloadsUsed, downloadsLeft, dailyLimit, recordDownload } = useDownloadLimit();
 
   // Load real history from backend API
   useEffect(() => {
@@ -69,6 +71,18 @@ export function Reports() {
   }, [selectedReportId]);
 
   const generateReportPDF = async (reportId: number) => {
+    if (!canDownload) {
+      toast.error(`Daily download limit reached (${dailyLimit}/${dailyLimit}). Upgrade to Pro for unlimited downloads!`, {
+        description: "Go to Settings → Subscription to upgrade.",
+        duration: 5000,
+      });
+      return;
+    }
+    const allowed = recordDownload();
+    if (!allowed) {
+      toast.error("Daily download limit reached. Upgrade to Pro for unlimited downloads!");
+      return;
+    }
     setGeneratingId(reportId);
     try {
       const data = await getAnalysisResult(reportId);
@@ -218,6 +232,19 @@ export function Reports() {
             New Water Scan
           </Button>
         </Link>
+        {/* Download limit badge for free users */}
+        {!isPro && (
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+            downloadsLeft === 0
+              ? "bg-red-500/10 border-red-500/30 text-red-500"
+              : downloadsLeft <= 2
+              ? "bg-amber-500/10 border-amber-500/30 text-amber-500"
+              : "bg-sky-500/10 border-sky-500/20 text-sky-500"
+          }`}>
+            <Download className="w-3 h-3" />
+            {downloadsLeft === 0 ? "Limit reached" : `${downloadsUsed}/${dailyLimit} downloads today`}
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -379,10 +406,14 @@ export function Reports() {
                   size="sm"
                   className="shimmer-btn text-white font-semibold rounded-xl text-xs py-2.5 px-5 flex items-center gap-2 shadow-lg shadow-sky-500/20"
                   onClick={() => generateReportPDF(selectedItem.id)}
-                  disabled={generatingId === selectedItem.id}
+                  disabled={generatingId === selectedItem.id || (!isPro && !canDownload)}
                 >
                   <Download className="w-4 h-4" />
-                  {generatingId === selectedItem.id ? "Generating PDF..." : "Export Certified PDF"}
+                  {generatingId === selectedItem.id
+                    ? "Generating PDF..."
+                    : (!isPro && !canDownload)
+                    ? "Limit Reached"
+                    : "Export Certified PDF"}
                 </Button>
               </div>
             </Card>
@@ -445,7 +476,8 @@ export function Reports() {
                             e.stopPropagation();
                             generateReportPDF(item.id);
                           }}
-                          disabled={generatingId === item.id}
+                          disabled={generatingId === item.id || (!isPro && !canDownload)}
+                          title={(!isPro && !canDownload) ? "Daily download limit reached" : "Download PDF"}
                         >
                           {generatingId === item.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />

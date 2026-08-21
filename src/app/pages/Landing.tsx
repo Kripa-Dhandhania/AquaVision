@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   Droplets,
   Shield,
@@ -75,7 +75,7 @@ export function Landing() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
-            {["Features", "Science", "Pricing"].map((item) => (
+            {["Features", "Science"].map((item) => (
               <a
                 key={item}
                 href={`#${item.toLowerCase()}`}
@@ -277,68 +277,7 @@ export function Landing() {
       </section>
 
       {/* Pricing Section */}
-      <section id="pricing" className="max-w-7xl mx-auto px-6 py-24 relative z-10 scroll-mt-20">
-        <div className="text-center max-w-xl mx-auto mb-16">
-          <Badge className="bg-sky-500/10 text-sky-400 border border-sky-500/30 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-3">
-            Transparent Plans
-          </Badge>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-heading tracking-tight">
-            Flexible Licensing for Households & Enterprises
-          </h2>
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {/* Starter Plan */}
-          <Card className="dark-glass-card p-8 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col">
-            <h3 className="text-xl font-bold text-white font-heading mb-1">Starter Analyst</h3>
-            <p className="text-xs text-slate-300 mb-6">For personal water testing</p>
-            <div className="mb-6">
-              <span className="text-4xl font-extrabold text-white font-heading">₹0</span>
-              <span className="text-xs text-slate-300"> / month</span>
-            </div>
-            <ul className="space-y-3 mb-8 flex-1 text-xs text-slate-200">
-              {["10 Water Scans / Mo", "Basic Turbidity Score", "Standard PDF Export"].map((item) => (
-                <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <Link to="/signup">
-              <Button variant="outline" className="w-full rounded-xl border-slate-700 bg-slate-950 text-slate-100 hover:bg-slate-800 text-xs font-semibold py-2.5">
-                Get Started Free
-              </Button>
-            </Link>
-          </Card>
-
-          {/* Pro Plan */}
-          <Card className="dark-glass-card p-8 rounded-3xl border-2 border-sky-500 bg-slate-900/95 flex flex-col relative shadow-2xl">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-sky-500/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="flex items-center justify-between mb-1">
-              <h3 className="text-xl font-bold text-white font-heading">Pro Enterprise</h3>
-              <Badge className="bg-sky-500 text-white font-bold text-[10px] uppercase">Popular</Badge>
-            </div>
-            <p className="text-xs text-slate-300 mb-6">For municipal teams & NGOs</p>
-            <div className="mb-6">
-              <span className="text-4xl font-extrabold text-white font-heading">₹29</span>
-              <span className="text-xs text-slate-300"> / month</span>
-            </div>
-            <ul className="space-y-3 mb-8 flex-1 text-xs text-slate-200">
-              {["Unlimited ML Scans", "Full Chemical & TDS Estimates", "Geospatial Location Mapping", "Priority Support & CSV Export"].map((item) => (
-                <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <Link to="/signup">
-              <Button className="w-full shimmer-btn text-white font-semibold rounded-xl text-xs py-2.5 shadow-lg shadow-sky-500/30">
-                Upgrade to Pro
-              </Button>
-            </Link>
-          </Card>
-        </div>
-      </section>
 
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-slate-950/80 py-8">

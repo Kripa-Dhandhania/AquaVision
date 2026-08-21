@@ -11,10 +11,11 @@ import { getStoredUser, setStoredUser, updateUserProfile, updateUserPassword, up
 import { toast } from "sonner";
 
 export function Settings() {
+  const storedUser = getStoredUser();
+  const [isPro, setIsPro] = useState(storedUser?.is_pro || false); 
   const [apiKeyCopied, setApiKeyCopied] = useState(false);
   const mockApiKey = "aq-live-sk-x7f2t9p1q4r8m3n6";
 
-  const storedUser = getStoredUser();
 
   // Profile form state
   const [fullName, setFullName] = useState(storedUser?.full_name || "");
@@ -39,6 +40,7 @@ export function Settings() {
       setEmail(u.email || "");
       setPhone(u.phone || "");
       setNotificationsEnabled(u.notifications_enabled ?? true);
+      setIsPro(u.is_pro || false);
     }
   }, []);
 
@@ -107,6 +109,97 @@ export function Settings() {
     }
   };
 
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const initiateRazorpayCheckout = async () => {
+    const user = getStoredUser();
+    if (!user) {
+      toast.error("Please login to upgrade.");
+      return;
+    }
+
+    const isLoaded = await loadRazorpayScript();
+    if (!isLoaded) {
+      toast.error("Failed to load payment gateway. Please check your connection.");
+      return;
+    }
+
+    try {
+      // Create order on backend
+      const res = await fetch("http://localhost:5000/api/payment/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: user.user_id }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || "Failed to create order");
+      }
+
+      const options = {
+        key: data.key_id,
+        amount: data.order.amount,
+        currency: data.order.currency,
+        name: "AquaVision Pro",
+        description: "Upgrade to AquaVision Pro Plan",
+        order_id: data.order.id,
+        handler: async function (response: any) {
+          try {
+            const verifyRes = await fetch("http://localhost:5000/api/payment/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                user_id: user.user_id,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            
+            if (verifyRes.ok) {
+              setIsPro(true);
+              setStoredUser({ ...user, is_pro: true });
+              toast.success("Successfully upgraded to Pro!");
+            } else {
+              toast.error(verifyData.error || "Payment verification failed.");
+            }
+          } catch (err) {
+            toast.error("Failed to verify payment on server.");
+          }
+        },
+        prefill: {
+          name: user.full_name || "",
+          email: user.email || "",
+          contact: user.phone || ""
+        },
+        theme: {
+          color: "#0ea5e9" // sky-500
+        }
+      };
+
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', function (response: any) {
+        toast.error(`Payment failed: ${response.error.description}`);
+      });
+      rzp.open();
+    } catch (e: any) {
+      toast.error(e.message || "Something went wrong while initiating checkout.");
+    }
+  };
+
   const initials = fullName
     ? fullName
       .split(" ")
@@ -140,7 +233,10 @@ export function Settings() {
           <TabsTrigger value="notifications" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
             <Bell className="w-3.5 h-3.5 mr-1.5" /> Notifications
           </TabsTrigger>
-          <TabsTrigger value="security" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+          <TabsTrigger value="subscription" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all">
+            <Shield className="w-3.5 h-3.5 mr-1.5" /> Subscription
+          </TabsTrigger>
+          <TabsTrigger value="security" className="rounded-lg text-xs font-semibold data-[state=active]:bg-sky-500 data-[state=active]:text-white transition-all hidden">
             <Shield className="w-3.5 h-3.5 mr-1.5" /> Security
           </TabsTrigger>
         </TabsList>
@@ -310,6 +406,49 @@ export function Settings() {
                       {savingPassword ? "Updating..." : "Update Password"}
                     </Button>
                   </div>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        </TabsContent>
+        
+        {/* Subscription Tab */}
+        <TabsContent value="subscription">
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <Card className="glass-card p-8 rounded-3xl border-slate-200/60 dark:border-slate-800/80">
+              <div className="flex flex-col md:flex-row items-center gap-8">
+                <div className="flex-1 space-y-4">
+                  <h3 className="text-xl font-bold text-foreground font-heading">
+                    AquaVision <span className="text-sky-500">Pro</span>
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Upgrade to Pro to unlock unlimited ML scans, full chemical & TDS estimates, geospatial location mapping, and priority support.
+                  </p>
+                  
+                  {isPro ? (
+                    <div className="flex items-center gap-2 text-emerald-500 bg-emerald-500/10 px-4 py-2 rounded-lg w-fit">
+                      <Check className="w-5 h-5" />
+                      <span className="font-semibold text-sm">You are currently on the Pro Plan!</span>
+                    </div>
+                  ) : (
+                    <Button 
+                      onClick={initiateRazorpayCheckout}
+                      className="shimmer-btn text-white font-semibold rounded-xl px-8 py-2.5 shadow-lg shadow-sky-500/30">
+                      Upgrade to Pro for ₹29/month
+                    </Button>
+                  )}
+                </div>
+                
+                <div className="w-full md:w-64 p-6 bg-slate-100/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col items-center text-center">
+                   <div className="w-12 h-12 bg-sky-500/20 text-sky-500 rounded-full flex items-center justify-center mb-4">
+                     <Shield className="w-6 h-6" />
+                   </div>
+                   <h4 className="font-bold text-foreground mb-1">Current Plan</h4>
+                   <p className="text-xl font-extrabold text-sky-500">{isPro ? "Pro" : "Free"}</p>
                 </div>
               </div>
             </Card>
