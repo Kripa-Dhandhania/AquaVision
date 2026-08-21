@@ -13,9 +13,9 @@ import { useDownloadLimit } from "../hooks/useDownloadLimit";
 function formatDateString(dateStr?: string) {
   if (!dateStr) return new Date().toLocaleDateString();
   try {
+    // Replace space with T so Date() parses it correctly as local time (no Z suffix)
     const cleanStr = dateStr.includes("T") ? dateStr : dateStr.replace(" ", "T");
-    const date = new Date(cleanStr.endsWith("Z") ? cleanStr : `${cleanStr}Z`);
-    const d = isNaN(date.getTime()) ? new Date(dateStr) : date;
+    const d = new Date(cleanStr);
     if (isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch {

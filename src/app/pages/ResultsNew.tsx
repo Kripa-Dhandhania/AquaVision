@@ -85,7 +85,7 @@ export function ResultsPage() {
       pdf.text("Water Quality Analysis Report", margin, 26);
       pdf.text(`Report ID: #${data.analysis_id}`, margin, 33);
       const dateStr = data.analysed_at
-        ? new Date(data.analysed_at).toLocaleString()
+        ? new Date(data.analysed_at.replace(" ", "T")).toLocaleString()
         : new Date().toLocaleString();
       pdf.text(`Generated: ${dateStr}`, pageW - margin - 60, 26);
       y = 50;
@@ -247,7 +247,7 @@ export function ResultsPage() {
             Water Purity <span className="gradient-text-ocean">Diagnosis</span>
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Scanned on {analysed_at ? new Date(analysed_at).toLocaleString() : new Date().toLocaleString()}
+            Scanned on {analysed_at ? new Date(analysed_at.replace(" ", "T")).toLocaleString() : new Date().toLocaleString()}
           </p>
         </div>
 

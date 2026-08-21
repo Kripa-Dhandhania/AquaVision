@@ -35,9 +35,9 @@ L.Marker.prototype.options.icon = DefaultIcon;
 function formatAnalysisDate(dateStr?: string) {
   if (!dateStr) return { relative: "Just now", full: "Just now" };
   try {
+    // Replace space with T so Date() parses it correctly as local time (no Z suffix)
     const cleanStr = dateStr.includes("T") ? dateStr : dateStr.replace(" ", "T");
-    const date = new Date(cleanStr.endsWith("Z") ? cleanStr : `${cleanStr}Z`);
-    const d = isNaN(date.getTime()) ? new Date(dateStr) : date;
+    const d = new Date(cleanStr);
     if (isNaN(d.getTime())) return { relative: dateStr, full: dateStr };
 
     const now = new Date();

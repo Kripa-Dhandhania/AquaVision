@@ -1,6 +1,5 @@
 import { getStoredUser } from "../services/api";
 
-const STORAGE_KEY = "aq_dl_limit";
 const DAILY_LIMIT = 5;
 
 interface DownloadLimitData {
@@ -8,13 +7,17 @@ interface DownloadLimitData {
   date: string; // YYYY-MM-DD
 }
 
+function getStorageKey(userId: number | string): string {
+  return `aq_dl_limit_${userId}`;
+}
+
 function getTodayString(): string {
   return new Date().toISOString().split("T")[0];
 }
 
-function getLimitData(): DownloadLimitData {
+function getLimitData(userId: number | string): DownloadLimitData {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getStorageKey(userId));
     if (!raw) return { count: 0, date: getTodayString() };
     const parsed: DownloadLimitData = JSON.parse(raw);
     // Reset if it's a new day
@@ -27,8 +30,8 @@ function getLimitData(): DownloadLimitData {
   }
 }
 
-function saveLimitData(data: DownloadLimitData) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+function saveLimitData(userId: number | string, data: DownloadLimitData) {
+  localStorage.setItem(getStorageKey(userId), JSON.stringify(data));
 }
 
 export interface DownloadLimitResult {
@@ -43,17 +46,19 @@ export interface DownloadLimitResult {
 export function useDownloadLimit(): DownloadLimitResult {
   const user = getStoredUser();
   const isPro = Boolean(user?.is_pro);
+  const userId = user?.user_id;
 
-  const limitData = getLimitData();
+  // If no user is logged in, treat as no downloads allowed (edge case)
+  const limitData = userId ? getLimitData(userId) : { count: 0, date: getTodayString() };
   const downloadsUsed = isPro ? 0 : limitData.count;
   const downloadsLeft = isPro ? Infinity : Math.max(0, DAILY_LIMIT - limitData.count);
-  const canDownload = isPro || limitData.count < DAILY_LIMIT;
+  const canDownload = isPro || (!!userId && limitData.count < DAILY_LIMIT);
 
   const recordDownload = (): boolean => {
-    if (isPro) return true;
-    const current = getLimitData();
+    if (isPro || !userId) return isPro;
+    const current = getLimitData(userId);
     if (current.count >= DAILY_LIMIT) return false;
-    saveLimitData({ count: current.count + 1, date: getTodayString() });
+    saveLimitData(userId, { count: current.count + 1, date: getTodayString() });
     return true;
   };
 
